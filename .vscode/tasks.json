@@ -201,6 +201,70 @@
       "problemMatcher": []
     },
     {
+      "label": "ci: act - lista workflowów",
+      "type": "process",
+      "command": "act",
+      "args": [
+        "-l"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "ci: act - UI tests (C#)",
+      "type": "process",
+      "command": "act",
+      "args": [
+        "workflow_dispatch",
+        "-W",
+        ".github/workflows/ui-tests.yml",
+        "-P",
+        "self-hosted=-self-hosted",
+        "-P",
+        "windows=-self-hosted",
+        "--artifact-server-path",
+        "ci-output/act"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "ci: act - UI tests (TypeScript)",
+      "type": "process",
+      "command": "act",
+      "args": [
+        "workflow_dispatch",
+        "-W",
+        ".github/workflows/ui-tests-ts.yml",
+        "-P",
+        "self-hosted=-self-hosted",
+        "-P",
+        "windows=-self-hosted",
+        "--artifact-server-path",
+        "ci-output/act"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "ci: act - wszystkie workflowy",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "ci: act - UI tests (C#)",
+        "ci: act - UI tests (TypeScript)"
+      ],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
       "label": "ts: npm install",
       "type": "shell",
       "command": "npm install",

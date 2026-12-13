@@ -37,6 +37,24 @@ W VS Code: zadanie **`ci: local (C# + TS, jak GitHub Actions)`**.
 Porażka kroku zatrzymuje dalsze kroki danego zadania (jak w GitHub Actions), a drugie zadanie wykonuje się dalej.
 Kod wyjścia: 0, gdy wszystko przeszło, 1 przy porażce. Katalog `ci-output/` jest w `.gitignore`.
 
+## Workflowy pod `act` (bez GitHuba i bez Dockera)
+
+[act](https://github.com/nektos/act) wykonuje pliki `.github/workflows/*.yml` lokalnie. Instalacja: `winget install --id nektos.act -e`,
+potem nowe okno terminala (albo restart VS Code), żeby `act` był w `PATH`.
+
+Zadania VS Code (Terminal → Run Task):
+
+| Zadanie | Polecenie |
+|---|---|
+| `ci: act - lista workflowów` | `act -l` |
+| `ci: act - UI tests (C#)` | `act workflow_dispatch -W .github/workflows/ui-tests.yml -P self-hosted=-self-hosted -P windows=-self-hosted --artifact-server-path ci-output/act` |
+| `ci: act - UI tests (TypeScript)` | to samo dla `ui-tests-ts.yml` |
+| `ci: act - wszystkie workflowy` | oba powyższe po kolei |
+
+`-P self-hosted=-self-hosted -P windows=-self-hosted` każe uruchamiać zadania z `runs-on: [self-hosted, windows]`
+bezpośrednio na Windows, bez kontenerów. Ostrzeżenie `Couldn't get a valid docker connection` jest wtedy normalne.
+`act` używa bieżących plików z dysku (także niezacommitowanych), a artefakty zapisuje w `ci-output/act/`.
+
 ## Workflowy
 
 | Plik | Uruchamia się | Kroki |
