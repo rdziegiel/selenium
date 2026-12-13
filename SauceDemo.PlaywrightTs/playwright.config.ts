@@ -39,7 +39,8 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     launchOptions: { slowMo: Number(process.env.SLOW_MO ?? 0) },
-    headless: false,
+    // Lokalnie widoczne okno, w CI (CI=true, np. GitHub Actions) bez okien.
+    headless: !!process.env.CI,
   },
 
   projects: [

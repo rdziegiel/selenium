@@ -14,20 +14,13 @@ To nie jest błąd testowanej aplikacji. Testy wydajnościowe liczą błędy HTT
 Uwagi znalezione podczas przeglądu konfiguracji. Żadna nie blokuje lokalnego uruchomienia,
 ale warto o nich wiedzieć.
 
-## 1. Tryb z widocznym oknem jest domyślny, także na CI
+## 1. Tryb z widocznym oknem jest domyślny lokalnie
 
-- C#: `.runsettings` ma `Headless=false` i `SlowMo=300`.
-- TS: `playwright.config.ts` ma `headless: false`.
+- C#: `.runsettings` ma `Headless=false` i `SlowMo=300`, więc lokalnie każde uruchomienie otwiera okna i jest spowolnione.
+- TS: `headless: !!process.env.CI`, czyli lokalnie okno, w CI bez okien.
 
-Skutki:
-- lokalnie każde uruchomienie otwiera okna przeglądarki, a C# jest dodatkowo spowolniony o 300 ms na akcję;
-- runner `ubuntu-latest` nie ma serwera X, więc przeglądarka uruchomiona z oknem może nie wystartować
-  (Playwright zgłasza wtedy błąd o braku XServera). Workflowy nie używają `xvfb-run` ani nie nadpisują tej opcji.
-
-Propozycja:
-- TS: `headless: !!process.env.CI` albo po prostu usunąć linię (domyślnie jest `true`; okno daje `npm run test:headed`);
-- C#: w `.runsettings` ustawić `Headless=true` i `SlowMo=0`, a widoczne okno włączać zadaniem `test: headed`
-  albo dopisać w workflowie `dotnet test ... -- Playwright.LaunchOptions.Headless=true Playwright.LaunchOptions.SlowMo=0`.
+W CI problem jest rozwiązany: workflow C# nadpisuje opcje parametrami `Headless=true SlowMo=0`, a TS ustawia `CI=true`.
+Lokalnie szybsze uruchomienie bez okien: `dotnet test -- Playwright.LaunchOptions.Headless=true Playwright.LaunchOptions.SlowMo=0`.
 
 README w katalogu głównym podaje `-- Playwright.LaunchOptions.Headless=false` jako sposób na „widoczne okno”,
 czyli opisuje stan sprzed zmiany `.runsettings`.

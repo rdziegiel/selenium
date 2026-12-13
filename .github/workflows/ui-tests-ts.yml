@@ -1,39 +1,59 @@
 name: UI tests (TypeScript)
 
+# Uruchamiane na lokalnym runnerze (self-hosted, Windows). Repozytorium musi zostać prywatne:
+# runner wykonuje kod z repozytorium na komputerze, na którym działa.
 on:
   push:
+    branches: [main]
+    paths:
+      - 'SauceDemo.PlaywrightTs/**'
+      - '.github/workflows/ui-tests-ts.yml'
   pull_request:
+    branches: [main]
+    paths:
+      - 'SauceDemo.PlaywrightTs/**'
+      - '.github/workflows/ui-tests-ts.yml'
   workflow_dispatch:
+
+concurrency:
+  group: ui-tests-ts-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, windows]
+    timeout-minutes: 30
     defaults:
       run:
+        shell: powershell
         working-directory: SauceDemo.PlaywrightTs
+    env:
+      # CI=true: przeglądarki bez okien (playwright.config.ts), 1 ponowienie, 2 workery, zakaz test.only.
+      CI: 'true'
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+      # Runner korzysta z Node.js zainstalowanego na komputerze.
+      - name: Tool versions
+        run: node --version; npm --version
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Run tests
         run: npx playwright test
-        env:
-          CI: 'true'
 
       - name: Upload report and traces
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-ts
           path: |
             SauceDemo.PlaywrightTs/playwright-report
             SauceDemo.PlaywrightTs/test-results

@@ -103,15 +103,16 @@ Dla testów zaliczonych trace jest odrzucany, więc nie zajmuje miejsca.
 | Liczba wątków / workerów | 4 (`LevelOfParallelism(4)`) | 4 lokalnie, 2 na CI |
 | Ponowienia | brak | 0 lokalnie, 1 na CI |
 
-## CI (GitHub Actions)
+## CI (GitHub Actions, lokalny runner)
 
-Dwa niezależne workflowy w `.github/workflows/` uruchamiane przy `push`, `pull_request` i ręcznie (`workflow_dispatch`).
-Oba działają na `ubuntu-latest` i instalują tylko Chromium.
+Dwa niezależne workflowy w `.github/workflows/` wykonuje **runner na własnym komputerze z Windows**
+(`runs-on: [self-hosted, windows]`). Uruchamiają się przy push / pull request do `main` ze zmianami w swoim projekcie
+oraz ręcznie (`workflow_dispatch`). W CI przeglądarki działają bez okien.
 
 | Workflow | Kroki | Artefakt |
 |---|---|---|
-| `ui-tests.yml` (C#) | setup .NET 10 → `dotnet build -c Release` → instalacja Chromium → `dotnet test` z loggerem TRX | `test-artifacts`: `bin/Release/net10.0/artifacts` + `TestResults` |
-| `ui-tests-ts.yml` (TS) | setup Node 22 → `npm install` → instalacja Chromium → `npx playwright test` (`CI=true`) | `playwright-report`: `playwright-report/` + `test-results/` |
+| `ui-tests.yml` (C#) | `dotnet build -c Release` → Chromium → `dotnet test` (TRX, bez okien) → podsumowanie wyników | `test-artifacts-cs`: `bin/Release/net10.0/artifacts` + `TestResults` |
+| `ui-tests-ts.yml` (TS) | `npm ci` → typecheck → Chromium → `npx playwright test` (`CI=true`) | `playwright-report-ts`: `playwright-report/` + `test-results/` |
 
 Artefakty są wysyłane zawsze (`if: always()`), także gdy testy nie przejdą.
-Zobacz też [znane-problemy.md](znane-problemy.md): tryb `headless: false` na CI.
+Instalacja i obsługa runnera: [ci-runner.md](ci-runner.md).

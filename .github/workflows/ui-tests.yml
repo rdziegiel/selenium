@@ -1,37 +1,77 @@
-name: UI tests
+name: UI tests (C#)
 
+# Uruchamiane na lokalnym runnerze (self-hosted, Windows). Repozytorium musi zostać prywatne:
+# runner wykonuje kod z repozytorium na komputerze, na którym działa.
 on:
   push:
+    branches: [main]
+    paths:
+      - 'SauceDemo.UiTests/**'
+      - '.github/workflows/ui-tests.yml'
   pull_request:
+    branches: [main]
+    paths:
+      - 'SauceDemo.UiTests/**'
+      - '.github/workflows/ui-tests.yml'
   workflow_dispatch:
+
+# Nowy push anuluje trwający przebieg dla tej samej gałęzi.
+concurrency:
+  group: ui-tests-cs-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, windows]
+    timeout-minutes: 30
     defaults:
       run:
+        shell: powershell
         working-directory: SauceDemo.UiTests
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.x
+      # Runner korzysta z narzędzi zainstalowanych na komputerze (.NET 10 SDK).
+      - name: Tool versions
+        run: dotnet --version
 
       - name: Build
         run: dotnet build --configuration Release
 
       - name: Install Playwright browsers
-        run: pwsh bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+        run: .\bin\Release\net10.0\playwright.ps1 install chromium
 
+      # Testy bez okien i bez spowolnienia, niezależnie od .runsettings (który lokalnie pokazuje okna).
+      # Testy wydajnościowe mają [Explicit], więc tu się nie uruchamiają.
       - name: Run tests
-        run: dotnet test --configuration Release --no-build --logger "trx;LogFileName=results.trx"
+        run: >-
+          dotnet test --configuration Release --no-build
+          --logger "trx;LogFileName=results.trx"
+          --
+          Playwright.LaunchOptions.Headless=true
+          Playwright.LaunchOptions.SlowMo=0
+
+      # Tylko ASCII w skrypcie: Windows PowerShell 5.1 może źle odczytać polskie znaki.
+      # "Not run" obejmuje testy z [Ignore] (known-bug) i niewybrane [Explicit] (performance).
+      - name: Test summary
+        if: always()
+        run: |
+          $trx = Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $trx) { Add-Content $env:GITHUB_STEP_SUMMARY "### C# tests: no results" -Encoding utf8; exit 0 }
+          [xml]$xml = Get-Content $trx.FullName -Encoding utf8
+          $c = $xml.TestRun.ResultSummary.Counters
+          $notRun = [int]$c.total - [int]$c.executed
+          Add-Content $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Value @(
+            "### C# tests",
+            "| Passed | Failed | Not run (Ignore/Explicit) | Total |",
+            "|---:|---:|---:|---:|",
+            "| $($c.passed) | $($c.failed) | $notRun | $($c.total) |")
 
       - name: Upload artifacts (traces, screenshots, results)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-artifacts
+          name: test-artifacts-cs
           path: |
             SauceDemo.UiTests/bin/Release/net10.0/artifacts
             SauceDemo.UiTests/TestResults
