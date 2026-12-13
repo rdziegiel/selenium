@@ -16,16 +16,32 @@ on:
       - 'scripts/trx2html.js'
       - '.github/workflows/ui-tests.yml'
   workflow_dispatch:
+  # Wywoływany przez nightly.yml; zwraca liczby testów do maila z wynikiem.
+  workflow_call:
+    outputs:
+      passed:
+        value: ${{ jobs.test.outputs.passed }}
+      failed:
+        value: ${{ jobs.test.outputs.failed }}
+      not_run:
+        value: ${{ jobs.test.outputs.not_run }}
+      total:
+        value: ${{ jobs.test.outputs.total }}
 
-# Nowy push anuluje trwający przebieg dla tej samej gałęzi.
+# Nowy push anuluje trwający przebieg dla tej samej gałęzi (osobno dla push, PR i przebiegu nocnego).
 concurrency:
-  group: ui-tests-cs-${{ github.ref }}
+  group: ui-tests-cs-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
     runs-on: windows-latest
     timeout-minutes: 30
+    outputs:
+      passed: ${{ steps.summary.outputs.passed }}
+      failed: ${{ steps.summary.outputs.failed }}
+      not_run: ${{ steps.summary.outputs.not_run }}
+      total: ${{ steps.summary.outputs.total }}
     defaults:
       run:
         shell: powershell
@@ -69,6 +85,7 @@ jobs:
       # Tylko ASCII w skrypcie: Windows PowerShell 5.1 może źle odczytać polskie znaki.
       # "Not run" obejmuje testy z [Ignore] (known-bug) i niewybrane [Explicit] (performance).
       - name: Test summary
+        id: summary
         if: always()
         run: |
           $trx = Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -81,6 +98,8 @@ jobs:
             "| Passed | Failed | Not run (Ignore/Explicit) | Total |",
             "|---:|---:|---:|---:|",
             "| $($c.passed) | $($c.failed) | $notRun | $($c.total) |")
+          Add-Content $env:GITHUB_OUTPUT -Encoding ascii -Value @(
+            "passed=$($c.passed)", "failed=$($c.failed)", "not_run=$notRun", "total=$($c.total)")
 
       # Raport HTML z pliku TRX (scripts/trx2html.js, wymaga tylko Node.js) -> TestResults/report.html,
       # trafia do artefaktu test-artifacts-cs razem z TRX.

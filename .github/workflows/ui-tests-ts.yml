@@ -14,15 +14,31 @@ on:
       - 'SauceDemo.PlaywrightTs/**'
       - '.github/workflows/ui-tests-ts.yml'
   workflow_dispatch:
+  # Wywoływany przez nightly.yml; zwraca liczby testów do maila z wynikiem.
+  workflow_call:
+    outputs:
+      passed:
+        value: ${{ jobs.test.outputs.passed }}
+      failed:
+        value: ${{ jobs.test.outputs.failed }}
+      flaky:
+        value: ${{ jobs.test.outputs.flaky }}
+      skipped:
+        value: ${{ jobs.test.outputs.skipped }}
 
 concurrency:
-  group: ui-tests-ts-${{ github.ref }}
+  group: ui-tests-ts-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   test:
     runs-on: windows-latest
     timeout-minutes: 30
+    outputs:
+      passed: ${{ steps.summary.outputs.passed }}
+      failed: ${{ steps.summary.outputs.failed }}
+      flaky: ${{ steps.summary.outputs.flaky }}
+      skipped: ${{ steps.summary.outputs.skipped }}
     defaults:
       run:
         shell: powershell
@@ -55,6 +71,22 @@ jobs:
 
       - name: Run tests
         run: npx playwright test
+
+      # Liczby z test-results/results.json (reporter json włączany w CI w playwright.config.ts).
+      # "Flaky" = test przeszedł dopiero przy ponowieniu (retries: 1 w CI).
+      - name: Test summary
+        id: summary
+        if: always()
+        run: |
+          if (-not (Test-Path test-results\results.json)) { Add-Content $env:GITHUB_STEP_SUMMARY "### TypeScript tests: no results" -Encoding utf8; exit 0 }
+          $s = (Get-Content test-results\results.json -Raw -Encoding utf8 | ConvertFrom-Json).stats
+          Add-Content $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Value @(
+            "### TypeScript tests",
+            "| Passed | Failed | Flaky | Skipped |",
+            "|---:|---:|---:|---:|",
+            "| $($s.expected) | $($s.unexpected) | $($s.flaky) | $($s.skipped) |")
+          Add-Content $env:GITHUB_OUTPUT -Encoding ascii -Value @(
+            "passed=$($s.expected)", "failed=$($s.unexpected)", "flaky=$($s.flaky)", "skipped=$($s.skipped)")
 
       - name: Upload report and traces
         if: ${{ always() && !env.ACT }}
