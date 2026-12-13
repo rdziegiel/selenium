@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.idea/
+TestResults/
+artifacts/
+.auth/
+*.user
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+
+# Plik generowany przez rozszerzenie VS Code (Open Test Adapter), nieużywany przez projekt
+.vscode/open-test-adapter/

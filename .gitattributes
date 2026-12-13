@@ -1,0 +1,14 @@
+# Końce linii: LF w repozytorium i na dysku (zgodnie z .editorconfig), niezależnie od core.autocrlf.
+* text=auto eol=lf
+
+# Skrypty Windows potrzebują CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Pliki binarne: bez konwersji i bez diffu tekstowego
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary

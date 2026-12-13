@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <!-- Ustawienia Playwright.NUnit. Mozna je nadpisac zmiennymi BROWSER i HEADED
+       albo parametrami wiersza polecen, np. Playwright.BrowserName=firefox -->
+  <Playwright>
+    <BrowserName>chromium</BrowserName>
+    <ExpectTimeout>5000</ExpectTimeout>
+    <LaunchOptions>
+      <Headless>false</Headless>
+      <SlowMo>300</SlowMo>
+    </LaunchOptions>
+  </Playwright>
+</RunSettings>

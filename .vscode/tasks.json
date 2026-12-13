@@ -1,0 +1,286 @@
+{
+  "version": "2.0.0",
+  "options": {
+    "cwd": "${workspaceFolder}/SauceDemo.UiTests"
+  },
+  "tasks": [
+    {
+      "label": "build",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "build",
+        "--configuration",
+        "Debug"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "clean",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "clean"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "playwright: install browsers",
+      "type": "process",
+      "command": "pwsh",
+      "args": [
+        "bin/Debug/net10.0/playwright.ps1",
+        "install",
+        "--with-deps"
+      ],
+      "dependsOn": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "test: all",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test"
+      ],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test: smoke",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test",
+        "--filter",
+        "Category=smoke"
+      ],
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test: headed (widoczna przeglądarka)",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test",
+        "--",
+        "Playwright.LaunchOptions.Headless=false",
+        "Playwright.LaunchOptions.SlowMo=300"
+      ],
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test: firefox",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test",
+        "--",
+        "Playwright.BrowserName=firefox"
+      ],
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test: performance (50 użytkowników)",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test",
+        "--filter",
+        "Category=performance",
+        "--logger",
+        "console;verbosity=normal"
+      ],
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test: performance - pokaz w Chrome (5 widocznych okien)",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test",
+        "--filter",
+        "Name=ConcurrentUsers_CompletePurchaseJourney_WithinThresholds",
+        "--logger",
+        "console;verbosity=normal"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/SauceDemo.UiTests",
+        "env": {
+          "TEST_Performance__Headed": "true",
+          "TEST_Performance__SlowMoMs": "300",
+          "TEST_Performance__BrowserChannel": "chrome",
+          "TEST_Performance__VirtualUsers": "5",
+          "TEST_Performance__BrowserInstances": "5",
+          "TEST_Performance__RampUpSeconds": "5",
+          "TEST_Performance__BaselineIterations": "1",
+          "TEST_Performance__ThinkTimeMs": "800"
+        }
+      },
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test: filter (podaj wyrażenie)",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test",
+        "--filter",
+        "${input:testFilter}"
+      ],
+      "group": "test",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test: debug (czeka na debugger)",
+      "type": "process",
+      "command": "dotnet",
+      "args": [
+        "test",
+        "--filter",
+        "${input:testFilter}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/SauceDemo.UiTests",
+        "env": {
+          "VSTEST_HOST_DEBUG": "1"
+        }
+      },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "playwright: show trace",
+      "type": "process",
+      "command": "pwsh",
+      "args": [
+        "bin/Debug/net10.0/playwright.ps1",
+        "show-trace",
+        "${input:tracePath}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "playwright: codegen",
+      "type": "process",
+      "command": "pwsh",
+      "args": [
+        "bin/Debug/net10.0/playwright.ps1",
+        "codegen",
+        "https://www.saucedemo.com"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "ts: npm install",
+      "type": "shell",
+      "command": "npm install",
+      "options": {
+        "cwd": "${workspaceFolder}/SauceDemo.PlaywrightTs"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "ts: install browsers",
+      "type": "shell",
+      "command": "npx playwright install --with-deps",
+      "options": {
+        "cwd": "${workspaceFolder}/SauceDemo.PlaywrightTs"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "ts: test all",
+      "type": "shell",
+      "command": "npm test",
+      "options": {
+        "cwd": "${workspaceFolder}/SauceDemo.PlaywrightTs"
+      },
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "ts: test smoke",
+      "type": "shell",
+      "command": "npm run test:smoke",
+      "options": {
+        "cwd": "${workspaceFolder}/SauceDemo.PlaywrightTs"
+      },
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "ts: test headed (widoczna przeglądarka)",
+      "type": "shell",
+      "command": "npm run test:headed",
+      "options": {
+        "cwd": "${workspaceFolder}/SauceDemo.PlaywrightTs"
+      },
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "ts: test UI mode",
+      "type": "shell",
+      "command": "npm run test:ui",
+      "options": {
+        "cwd": "${workspaceFolder}/SauceDemo.PlaywrightTs"
+      },
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "ts: show report",
+      "type": "shell",
+      "command": "npm run report",
+      "options": {
+        "cwd": "${workspaceFolder}/SauceDemo.PlaywrightTs"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "ts: codegen",
+      "type": "shell",
+      "command": "npm run codegen",
+      "options": {
+        "cwd": "${workspaceFolder}/SauceDemo.PlaywrightTs"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "ts: typecheck",
+      "type": "shell",
+      "command": "npm run typecheck",
+      "options": {
+        "cwd": "${workspaceFolder}/SauceDemo.PlaywrightTs"
+      },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "testFilter",
+      "type": "promptString",
+      "description": "Filtr NUnit, np. Category=cart albo Name~ValidUser",
+      "default": "Category=smoke"
+    },
+    {
+      "id": "tracePath",
+      "type": "promptString",
+      "description": "Ścieżka do trace.zip (względem SauceDemo.UiTests)",
+      "default": "bin/Debug/net10.0/artifacts/"
+    }
+  ]
+}

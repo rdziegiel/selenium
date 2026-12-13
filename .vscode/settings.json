@@ -1,0 +1,17 @@
+{
+  "dotnet.defaultSolution": "PlaywrightFramework.sln",
+  "dotnet.unitTests.runSettingsPath": "${workspaceFolder}/SauceDemo.UiTests/.runsettings",
+  "dotnet.automaticallyCreateSolutionInWorkspace": false,
+  "testing.automaticallyOpenTestResults": "neverOpen",
+  "files.exclude": {
+    "**/bin": true,
+    "**/obj": true
+  },
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "editor.formatOnSave": true,
+  "[csharp]": {
+    "editor.defaultFormatter": "ms-dotnettools.csharp"
+  },
+  "omnisharp.enableEditorConfigSupport": true
+}

@@ -1,0 +1,10 @@
+{
+  "recommendations": [
+    "ms-dotnettools.csdevkit",
+    "ms-dotnettools.csharp",
+    "ms-vscode.powershell",
+    "editorconfig.editorconfig",
+    "redhat.vscode-yaml",
+    "ms-playwright.playwright"
+  ]
+}

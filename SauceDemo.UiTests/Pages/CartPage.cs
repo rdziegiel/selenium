@@ -1,0 +1,42 @@
+using Microsoft.Playwright;
+using Microsoft.Playwright.NUnit;
+using NUnit.Framework;
+using SauceDemo.UiTests.Base;
+using SauceDemo.UiTests.Components;
+using SauceDemo.UiTests.Config;
+using SauceDemo.UiTests.Helpers;
+using SauceDemo.UiTests.Models;
+using SauceDemo.UiTests.Pages;
+
+namespace SauceDemo.UiTests.Pages;
+
+public sealed class CartPage(IPage page) : BasePage(page)
+{
+    public override string RelativeUrl => "/cart.html";
+
+    public HeaderComponent Header { get; } = new(page);
+
+    public ILocator Items => DataTest("inventory-item");
+    public ILocator ItemNames => DataTest("inventory-item-name");
+
+    public ILocator Item(string productName) => Items.Filter(new() { HasText = productName });
+
+    public Task RemoveAsync(string productName) =>
+        DataTest($"remove-{productName.ToSlug()}").ClickAsync();
+
+    public async Task<CheckoutInformationPage> CheckoutAsync()
+    {
+        await DataTest("checkout").ClickAsync();
+        var next = new CheckoutInformationPage(Page);
+        await next.ExpectLoadedAsync();
+        return next;
+    }
+
+    public async Task<InventoryPage> ContinueShoppingAsync()
+    {
+        await DataTest("continue-shopping").ClickAsync();
+        var inventory = new InventoryPage(Page);
+        await inventory.ExpectLoadedAsync();
+        return inventory;
+    }
+}
