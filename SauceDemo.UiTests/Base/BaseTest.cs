@@ -85,6 +85,18 @@ public abstract class BaseTest : PageTest
         }
     }
 
+    /// <summary>
+    /// Podstawia atrapę strony pod zewnętrzne adresy (np. saucelabs.com, x.com), żeby testy linków
+    /// sprawdzały działanie przycisku, a nie dostępność cudzego serwisu.
+    /// </summary>
+    protected Task StubExternalSiteAsync(Regex url) =>
+        Context.RouteAsync(url, route => route.FulfillAsync(new()
+        {
+            Status = 200,
+            ContentType = "text/html",
+            Body = "<html><body>external site stub</body></html>"
+        }));
+
     private static string GetArtifactsDirectory()
     {
         var safeName = Regex.Replace(TestContext.CurrentContext.Test.Name, @"[^\w\.\-]+", "_");

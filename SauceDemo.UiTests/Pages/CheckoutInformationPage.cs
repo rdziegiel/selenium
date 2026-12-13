@@ -15,6 +15,19 @@ public sealed class CheckoutInformationPage(IPage page) : BasePage(page)
     public override string RelativeUrl => "/checkout-step-one.html";
 
     public ILocator ErrorMessage => DataTest("error");
+    public ILocator ErrorCloseButton => DataTest("error-button");
+
+    /// <summary>Zamyka komunikat błędu przyciskiem X.</summary>
+    public Task CloseErrorAsync() => ErrorCloseButton.ClickAsync();
+
+    /// <summary>"Cancel" na formularzu wraca do koszyka.</summary>
+    public async Task<CartPage> CancelAsync()
+    {
+        await DataTest("cancel").ClickAsync();
+        var cart = new CartPage(Page);
+        await cart.ExpectLoadedAsync();
+        return cart;
+    }
 
     public async Task FillAsync(CheckoutInfo info)
     {

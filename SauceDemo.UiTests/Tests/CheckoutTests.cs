@@ -49,4 +49,69 @@ public class CheckoutTests : AuthenticatedTest
 
         await Expect(information.ErrorMessage).ToContainTextAsync(expectedError);
     }
+
+    [Test, Category("buttons")]
+    public async Task ErrorCloseButton_HidesValidationError()
+    {
+        var information = await GoToCheckoutInformationAsync(ProductNames.Backpack);
+        await information.SubmitAsync();
+        await Expect(information.ErrorMessage).ToBeVisibleAsync();
+
+        await information.CloseErrorAsync();
+
+        await Expect(information.ErrorMessage).ToBeHiddenAsync();
+    }
+
+    [Test, Category("buttons")]
+    public async Task CancelOnInformation_ReturnsToCart()
+    {
+        var information = await GoToCheckoutInformationAsync(ProductNames.Backpack);
+
+        var cart = await information.CancelAsync();
+
+        await Expect(cart.ItemNames).ToHaveTextAsync(new[] { ProductNames.Backpack });
+    }
+
+    [Test, Category("buttons")]
+    public async Task CancelOnOverview_ReturnsToInventory_AndKeepsCart()
+    {
+        var information = await GoToCheckoutInformationAsync(ProductNames.Backpack);
+        var overview = await information.ContinueAsync(CheckoutInfo.Valid);
+
+        var inventory = await overview.CancelAsync();
+
+        await Expect(inventory.Title).ToHaveTextAsync("Products");
+        await Expect(inventory.Header.CartBadge).ToHaveTextAsync("1");
+    }
+
+    [Test, Category("buttons")]
+    public async Task GeneratePdfOrder_DownloadsPdfReceipt()
+    {
+        var information = await GoToCheckoutInformationAsync(ProductNames.Backpack);
+        var overview = await information.ContinueAsync(CheckoutInfo.Valid);
+        var complete = await overview.FinishAsync();
+
+        var download = await complete.GeneratePdfOrderAsync();
+
+        Assert.That(download.SuggestedFilename, Does.Match(@"^swag-labs-order-.+\.pdf$"));
+        var content = await File.ReadAllBytesAsync((await download.PathAsync())!);
+        Assert.Multiple(() =>
+        {
+            Assert.That(content, Has.Length.GreaterThan(1000), "PDF jest podejrzanie mały");
+            Assert.That(System.Text.Encoding.ASCII.GetString(content, 0, 5), Is.EqualTo("%PDF-"), "To nie jest plik PDF");
+        });
+    }
+
+    [Test, Category("buttons")]
+    public async Task BackHome_AfterOrder_ReturnsToInventoryWithEmptyCart()
+    {
+        var information = await GoToCheckoutInformationAsync(ProductNames.Backpack);
+        var overview = await information.ContinueAsync(CheckoutInfo.Valid);
+        var complete = await overview.FinishAsync();
+
+        var inventory = await complete.BackToProductsAsync();
+
+        await Expect(inventory.Title).ToHaveTextAsync("Products");
+        await Expect(inventory.Header.CartBadge).ToBeHiddenAsync();
+    }
 }

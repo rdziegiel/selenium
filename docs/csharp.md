@@ -152,14 +152,19 @@ Wszystkie strony dziedziczą po `BasePage(IPage page)`:
 
 | Klasa | `RelativeUrl` | Lokatory | Akcje |
 |---|---|---|---|
-| `LoginPage` | `/` | `LoginButton`, `ErrorMessage` (prywatne: `UsernameInput`, `PasswordInput`) | `LoginAsync(username, password)`; `LoginAsAsync(User)` → `InventoryPage` |
-| `InventoryPage` | `/inventory.html` | `Header`, `Title`, `Items`, `ItemNames`, `ItemPrices` | `AddToCartAsync(name)`, `RemoveFromCartAsync(name)`, `SortByAsync(SortOption)`, `GetProductsAsync()` → `IReadOnlyList<Product>`; `OpenProductAsync(name)` → `ProductDetailsPage` |
+| `LoginPage` | `/` | `LoginButton`, `ErrorMessage`, `ErrorCloseButton` (prywatne: `UsernameInput`, `PasswordInput`) | `LoginAsync(username, password)`, `CloseErrorAsync()`; `LoginAsAsync(User)` → `InventoryPage` |
+| `InventoryPage` | `/inventory.html` | `Header`, `Footer`, `Title`, `Items`, `ItemNames`, `ItemPrices`, `Item(name)`, `AddToCartButton(name)`, `RemoveButton(name)` | `AddToCartAsync(name)`, `RemoveFromCartAsync(name)`, `SortByAsync(SortOption)`, `GetProductsAsync()` → `IReadOnlyList<Product>`; `OpenProductAsync(name)`, `OpenProductByImageAsync(name)` → `ProductDetailsPage` |
 | `ProductDetailsPage` | `/inventory-item.html` (+ `?id=`) | `Header`, `Name`, `Description`, `Price`, `AddToCartButton`, `RemoveButton` | `AddToCartAsync()`, `RemoveFromCartAsync()`; `BackToProductsAsync()` → `InventoryPage` |
-| `CartPage` | `/cart.html` | `Header`, `Items`, `ItemNames`, `Item(name)` | `RemoveAsync(name)`; `CheckoutAsync()` → `CheckoutInformationPage`; `ContinueShoppingAsync()` → `InventoryPage` |
-| `CheckoutInformationPage` | `/checkout-step-one.html` | `ErrorMessage` | `FillAsync(CheckoutInfo)`, `SubmitAsync()` (bez czekania na przejście); `ContinueAsync(CheckoutInfo)` → `CheckoutOverviewPage` |
-| `CheckoutOverviewPage` | `/checkout-step-two.html` | `ItemNames`, `Subtotal`, `Tax`, `Total` | `FinishAsync()` → `CheckoutCompletePage` |
-| `CheckoutCompletePage` | `/checkout-complete.html` | `Header` | `BackToProductsAsync()` → `InventoryPage` |
-| `HeaderComponent` | – | `CartLink`, `CartBadge` | `OpenCartAsync()` → `CartPage`; `LogoutAsync()` → `LoginPage` |
+| `CartPage` | `/cart.html` | `Header`, `Items`, `ItemNames`, `Item(name)` | `RemoveAsync(name)`; `OpenProductAsync(name)` → `ProductDetailsPage`; `CheckoutAsync()` → `CheckoutInformationPage`; `ContinueShoppingAsync()` → `InventoryPage` |
+| `CheckoutInformationPage` | `/checkout-step-one.html` | `ErrorMessage`, `ErrorCloseButton` | `FillAsync(CheckoutInfo)`, `SubmitAsync()` (bez czekania na przejście), `CloseErrorAsync()`; `ContinueAsync(CheckoutInfo)` → `CheckoutOverviewPage`; `CancelAsync()` → `CartPage` |
+| `CheckoutOverviewPage` | `/checkout-step-two.html` | `ItemNames`, `Subtotal`, `Tax`, `Total` | `FinishAsync()` → `CheckoutCompletePage`; `CancelAsync()` → `InventoryPage` |
+| `CheckoutCompletePage` | `/checkout-complete.html` | `Header` (nagłówek „Thank you…”), `GeneratePdfOrderButton` | `BackToProductsAsync()` → `InventoryPage`; `GeneratePdfOrderAsync()` → `IDownload` |
+| `DynamicCatalogLazyLoadPage` | `/dynamic-catalog-lazy-load.html` | `LoadedProductNames`, `ProductName(i)`, `Placeholders` | `ScrollToPlaceholdersAsync()` (wyzwala doładowanie) |
+| `DynamicCatalogSpinnerPage` | `/dynamic-catalog-spinner.html` | `ProductNames` | – |
+| `DynamicCatalogSliderPage` | `/dynamic-catalog-slider.html` | `CurrentProductName`, `Dots`, `Dot(i)`, `ActiveDot` | `ShowProductAsync(i)`, `GetActiveIndexAsync()`, `GetDotProductNameAsync(i)` |
+| `HeaderComponent` | – | `CartLink`, `CartBadge`, `Menu` | `OpenCartAsync()` → `CartPage`; `LogoutAsync()` → `LoginPage` |
+| `SideMenuComponent` | – | `OpenButton`, `CloseButton`, `Panel`, linki: `AllItems`, `DynamicCatalog` (+ `LazyLoad`, `Spinner`, `Slider`), `About`, `Logout`, `ResetAppState` | `OpenAsync()`, `CloseAsync()`, `IsOpenAsync()`, `GoToAllItemsAsync()`, `ToggleDynamicCatalogAsync()`, `Open…CatalogAsync()`, `ClickAboutAsync()`, `LogoutAsync()`, `ResetAppStateAsync()`; akcje same otwierają menu |
+| `FooterComponent` | – | `XLink`, `FacebookLink`, `LinkedInLink`, `SocialLink(dataTest)` | – |
 
 Przyciski produktów mają `data-test` budowany z nazwy: `add-to-cart-{slug}` i `remove-{slug}`,
 gdzie slug to `"Sauce Labs Backpack".ToSlug()` → `sauce-labs-backpack`.
@@ -186,8 +191,11 @@ dotnet test -- Playwright.BrowserName=firefox            # inna przeglądarka (c
 dotnet test -- Playwright.LaunchOptions.Headless=true Playwright.LaunchOptions.SlowMo=0   # szybko, bez okna
 ```
 
-Kategorie: `login`, `inventory`, `cart`, `checkout`, `product`, `performance` (na klasie; `performance` jest `[Explicit]`, zob. [wydajnosc.md](wydajnosc.md)) oraz `smoke` (na wybranych testach;
-w testach parametryzowanych przez `[TestCase(..., Category = "smoke")]`, żeby objąć tylko jeden przypadek).
+Kategorie na klasach: `login`, `inventory`, `cart`, `checkout`, `product`, `menu`, `dynamic-catalog`, `footer`, `performance`
+(`performance` jest `[Explicit]`, zob. [wydajnosc.md](wydajnosc.md)). Kategorie przekrojowe:
+- `smoke`: najważniejsze scenariusze; w testach parametryzowanych przez `[TestCase(..., Category = "smoke")]`, żeby objąć tylko jeden przypadek;
+- `buttons`: zestaw testów wszystkich przycisków aplikacji (`dotnet test --filter Category=buttons`), zob. [scenariusze.md](scenariusze.md);
+- `known-bug`: test opisujący znany błąd aplikacji, pominięty przez `[Ignore(..., Until = ...)]` do podanej daty.
 
 ### VS Code
 

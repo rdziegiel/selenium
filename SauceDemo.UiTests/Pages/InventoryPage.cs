@@ -15,6 +15,7 @@ public sealed class InventoryPage(IPage page) : BasePage(page)
     public override string RelativeUrl => "/inventory.html";
 
     public HeaderComponent Header { get; } = new(page);
+    public FooterComponent Footer { get; } = new(page);
 
     public ILocator Title => DataTest("title");
     public ILocator Items => DataTest("inventory-item");
@@ -22,11 +23,24 @@ public sealed class InventoryPage(IPage page) : BasePage(page)
     public ILocator ItemPrices => DataTest("inventory-item-price");
     private ILocator SortDropdown => DataTest("product-sort-container");
 
-    public Task AddToCartAsync(string productName) =>
-        DataTest($"add-to-cart-{productName.ToSlug()}").ClickAsync();
+    public ILocator Item(string productName) =>
+        Items.Filter(new() { Has = Page.GetByText(productName, new() { Exact = true }) });
 
-    public Task RemoveFromCartAsync(string productName) =>
-        DataTest($"remove-{productName.ToSlug()}").ClickAsync();
+    public ILocator AddToCartButton(string productName) => DataTest($"add-to-cart-{productName.ToSlug()}");
+    public ILocator RemoveButton(string productName) => DataTest($"remove-{productName.ToSlug()}");
+
+    /// <summary>Klika obrazek produktu (drugi link do szczegółów, obok nazwy).</summary>
+    public async Task<ProductDetailsPage> OpenProductByImageAsync(string productName)
+    {
+        await Item(productName).Locator("[data-test$='-img-link']").ClickAsync();
+        var details = new ProductDetailsPage(Page);
+        await details.ExpectLoadedAsync();
+        return details;
+    }
+
+    public Task AddToCartAsync(string productName) => AddToCartButton(productName).ClickAsync();
+
+    public Task RemoveFromCartAsync(string productName) => RemoveButton(productName).ClickAsync();
 
     public Task SortByAsync(SortOption option) =>
         SortDropdown.SelectOptionAsync(option.ToValue());

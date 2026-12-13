@@ -15,8 +15,8 @@ public sealed class HeaderComponent(IPage page)
 {
     public ILocator CartLink => page.Locator("[data-test='shopping-cart-link']");
     public ILocator CartBadge => page.Locator("[data-test='shopping-cart-badge']");
-    private ILocator MenuButton => page.Locator("#react-burger-menu-btn");
-    private ILocator LogoutLink => page.Locator("[data-test='logout-sidebar-link']");
+
+    public SideMenuComponent Menu { get; } = new(page);
 
     public async Task<CartPage> OpenCartAsync()
     {
@@ -26,12 +26,5 @@ public sealed class HeaderComponent(IPage page)
         return cart;
     }
 
-    public async Task<LoginPage> LogoutAsync()
-    {
-        await MenuButton.ClickAsync();
-        await LogoutLink.ClickAsync();
-        var login = new LoginPage(page);
-        await login.ExpectLoadedAsync();
-        return login;
-    }
+    public Task<LoginPage> LogoutAsync() => Menu.LogoutAsync();
 }

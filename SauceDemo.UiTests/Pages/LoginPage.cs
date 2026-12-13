@@ -18,6 +18,10 @@ public sealed class LoginPage(IPage page) : BasePage(page)
     private ILocator PasswordInput => DataTest("password");
     public ILocator LoginButton => DataTest("login-button");
     public ILocator ErrorMessage => DataTest("error");
+    public ILocator ErrorCloseButton => DataTest("error-button");
+
+    /// <summary>Zamyka komunikat błędu przyciskiem X.</summary>
+    public Task CloseErrorAsync() => ErrorCloseButton.ClickAsync();
 
     public async Task LoginAsync(string username, string password)
     {

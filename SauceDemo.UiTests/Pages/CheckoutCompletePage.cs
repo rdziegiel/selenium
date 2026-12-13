@@ -15,6 +15,11 @@ public sealed class CheckoutCompletePage(IPage page) : BasePage(page)
     public override string RelativeUrl => "/checkout-complete.html";
 
     public ILocator Header => DataTest("complete-header");
+    public ILocator GeneratePdfOrderButton => DataTest("generate-pdf-order");
+
+    /// <summary>Klika "Generate PDF order" i zwraca pobrany plik.</summary>
+    public Task<IDownload> GeneratePdfOrderAsync() =>
+        Page.RunAndWaitForDownloadAsync(() => GeneratePdfOrderButton.ClickAsync());
 
     public async Task<InventoryPage> BackToProductsAsync()
     {

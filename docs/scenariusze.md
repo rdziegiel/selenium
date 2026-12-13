@@ -68,6 +68,46 @@ Kategoria `product`. Wersja TypeScript nie ma jeszcze odpowiednika.
 | | `ProductAddedFromDetails_IsVisibleInCart` | szczegóły Bike Light → Add to cart → koszyk | 1 pozycja: Bike Light |
 | | `BackToProducts_ReturnsToInventory` | szczegóły → Back to products | strona produktów, 6 produktów |
 
+## Przyciski aplikacji (`Category=buttons`), **tylko C#**
+
+Zestaw sprawdza każdy przycisk i link w aplikacji. Uruchomienie: `dotnet test --filter "Category=buttons"`
+(45 testów: 44 aktywne + 1 znany błąd). Linki do zewnętrznych serwisów są przechwytywane i podmieniane atrapą
+(`BaseTest.StubExternalSiteAsync`), więc test sprawdza działanie przycisku, a nie dostępność cudzej strony.
+
+| Strona / obszar | Przycisk | Test | Sprawdza |
+|---|---|---|---|
+| Logowanie | Login | `LoginTests` (istniejące) | logowanie, błędy |
+| Logowanie | X przy błędzie | `ErrorCloseButton_HidesError` | komunikat znika |
+| Menu | Open Menu | `OpenMenu_ShowsAllMenuItems` ★ | panel otwarty, widoczne wszystkie pozycje |
+| Menu | Close Menu (X) | `CloseMenu_HidesMenu` | panel zamknięty |
+| Menu | All Items | `AllItems_FromCart_ReturnsToInventory` | z koszyka na listę produktów |
+| Menu | Dynamic Catalog | `DynamicCatalog_TogglesSubmenu` | rozwija i zwija podmenu (`aria-expanded`) |
+| Menu → Dynamic Catalog | Lazy Load | `LazyLoad_LoadsMoreProducts_OnScroll` | strona otwiera się, przewinięcie doładowuje produkty |
+| Menu → Dynamic Catalog | Spinner | `Spinner_ShowsAllProducts_AfterLoading` | po ładowaniu 6 produktów |
+| Menu → Dynamic Catalog | Slider | `Slider_HasDotForEveryProduct` | karuzela z 6 kropkami |
+| Slider | kropki 0–5 | `SliderDot_ShowsSelectedProduct` ×6 | kliknięta kropka pokazuje swój produkt |
+| Menu | About | `About_OpensSauceLabsWebsite` | przejście na https://saucelabs.com/ |
+| Menu | Logout | `LoginTests.Logout_ReturnsToLoginPage` (istniejący) | powrót do logowania |
+| Menu | Reset App State | `ResetAppState_ClearsCartBadge` | licznik koszyka znika |
+| Menu | Reset App State | `ResetAppState_RestoresAddToCartButtons` | **pominięty: błąd aplikacji**, zob. [znane-problemy.md](znane-problemy.md) |
+| Lista produktów | Add to cart / Remove ×6 | `AddToCartAndRemove_ToggleButtonAndBadge` ×6 | zamiana przycisku, licznik 1 → brak |
+| Lista produktów | nazwa produktu ×6 | `ProductName_OpensProductDetails` ×6 | szczegóły właściwego produktu |
+| Lista produktów | obrazek produktu ×6 | `ProductImage_OpensProductDetails` ×6 | szczegóły właściwego produktu |
+| Lista produktów | wszystkie Add to cart | `AllProducts_CanBeAddedToCart` ★ | licznik 6, 6 pozycji w koszyku |
+| Lista produktów | sortowanie (4 opcje) | `InventoryTests` (istniejące) | kolejność nazw i cen |
+| Nagłówek | ikona koszyka | `CartTests` (istniejące) | otwiera koszyk |
+| Szczegóły | Add to cart, Remove, Back to products | `ProductDetailsTests` (istniejące) | licznik, przyciski, powrót |
+| Koszyk | nazwa produktu | `ProductName_InCart_OpensProductDetails` | szczegóły produktu z przyciskiem Remove |
+| Koszyk | Remove, Continue Shopping, Checkout | `CartTests` / `CheckoutTests` (istniejące) | – |
+| Checkout: dane | Continue | `CheckoutTests` (istniejące) | przejście dalej, walidacja |
+| Checkout: dane | X przy błędzie | `ErrorCloseButton_HidesValidationError` | komunikat znika |
+| Checkout: dane | Cancel | `CancelOnInformation_ReturnsToCart` | powrót do koszyka z produktem |
+| Checkout: podsumowanie | Cancel | `CancelOnOverview_ReturnsToInventory_AndKeepsCart` | lista produktów, koszyk zachowany |
+| Checkout: podsumowanie | Finish | `User_CanCompleteCheckout` (istniejący) | potwierdzenie zamówienia |
+| Potwierdzenie | Generate PDF order | `GeneratePdfOrder_DownloadsPdfReceipt` | pobrany plik `swag-labs-order-*.pdf`, nagłówek `%PDF-` |
+| Potwierdzenie | Back Home | `BackHome_AfterOrder_ReturnsToInventoryWithEmptyCart` | lista produktów, pusty koszyk |
+| Stopka | X, Facebook, LinkedIn | `SocialLink_OpensProfileInNewTab` ×3 | właściwy adres w nowej karcie, `rel=noreferrer` |
+
 ## Podsumowanie
 
 | Obszar | C# | TS | Smoke |
@@ -77,7 +117,8 @@ Kategoria `product`. Wersja TypeScript nie ma jeszcze odpowiednika.
 | Cart | 4 | 4 | 1 |
 | Checkout | 4 | 4 | 1 |
 | Product details | 7 | – | 1 (tylko C#) |
-| **Razem** | **27** | **20** | **5 / 4** |
+| Przyciski (`buttons`, nowe testy) | 45 (1 pominięty) | – | 2 (tylko C#) |
+| **Razem** | **72** | **20** | **7 / 4** |
 
 W TS dochodzi jeszcze krok `log in once and save the session` z projektu `setup`.
 W C# ten sam krok to `GlobalSetup`, który nie liczy się jako test.
@@ -88,4 +129,4 @@ W C# ten sam krok to `GlobalSetup`, który nie liczy się jako test.
 - lokator `Tax` / `tax` na podsumowaniu zamówienia (zdefiniowany, nieweryfikowany);
 - `BackToProducts` / `backToProducts` po złożeniu zamówienia;
 - szczegóły produktu w wersji TS (C# ma je w `ProductDetailsTests`);
-- reset stanu aplikacji z menu, linki w stopce.
+- przyciski z zestawu `buttons` w wersji TS.

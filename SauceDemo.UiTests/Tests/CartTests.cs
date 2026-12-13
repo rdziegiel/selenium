@@ -52,6 +52,18 @@ public class CartTests : AuthenticatedTest
         await Expect(cart.Item(ProductNames.Backpack)).ToHaveCountAsync(0);
     }
 
+    [Test, Category("buttons")]
+    public async Task ProductName_InCart_OpensProductDetails()
+    {
+        await Inventory.AddToCartAsync(ProductNames.BikeLight);
+        var cart = await Inventory.Header.OpenCartAsync();
+
+        var details = await cart.OpenProductAsync(ProductNames.BikeLight);
+
+        await Expect(details.Name).ToHaveTextAsync(ProductNames.BikeLight);
+        await Expect(details.RemoveButton).ToBeVisibleAsync();
+    }
+
     [Test]
     public async Task ContinueShopping_ReturnsToInventory()
     {

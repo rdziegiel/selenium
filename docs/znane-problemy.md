@@ -1,5 +1,16 @@
 # Znane problemy i rzeczy do poprawy
 
+## Błędy aplikacji wykryte przez testy
+
+| Błąd | Kroki | Oczekiwane | Faktyczne | Test |
+|---|---|---|---|---|
+| Reset App State nie odświeża przycisków produktów | lista produktów → Add to cart przy produkcie → menu → Reset App State | licznik koszyka znika, przycisk wraca do „Add to cart” | licznik znika, ale przycisk dalej pokazuje „Remove”; poprawny stan dopiero po przeładowaniu strony | `SideMenuTests.ResetAppState_RestoresAddToCartButtons` (kategoria `known-bug`, `[Ignore]` do 2027-03-31, potem uruchomi się ponownie) |
+
+Uwaga: aplikacja wysyła telemetrię do `events.backtrace.io` z tokenem-zaślepką, co daje w konsoli przeglądarki błędy HTTP 401.
+To nie jest błąd testowanej aplikacji. Testy wydajnościowe liczą błędy HTTP tylko dla domeny aplikacji.
+
+## Konfiguracja i kod frameworka
+
 Uwagi znalezione podczas przeglądu konfiguracji. Żadna nie blokuje lokalnego uruchomienia,
 ale warto o nich wiedzieć.
 

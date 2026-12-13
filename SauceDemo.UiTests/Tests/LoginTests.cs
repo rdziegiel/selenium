@@ -41,6 +41,17 @@ public class LoginTests : BaseTest
         await Expect(_loginPage.ErrorMessage).ToContainTextAsync(expectedError);
     }
 
+    [Test, Category("buttons")]
+    public async Task ErrorCloseButton_HidesError()
+    {
+        await _loginPage.LoginAsync("", "");
+        await Expect(_loginPage.ErrorMessage).ToBeVisibleAsync();
+
+        await _loginPage.CloseErrorAsync();
+
+        await Expect(_loginPage.ErrorMessage).ToBeHiddenAsync();
+    }
+
     [Test]
     public async Task Logout_ReturnsToLoginPage()
     {

@@ -19,6 +19,15 @@ public sealed class CheckoutOverviewPage(IPage page) : BasePage(page)
     public ILocator Tax => DataTest("tax-label");
     public ILocator Total => DataTest("total-label");
 
+    /// <summary>"Cancel" na podsumowaniu wraca do listy produktów (koszyk zostaje).</summary>
+    public async Task<InventoryPage> CancelAsync()
+    {
+        await DataTest("cancel").ClickAsync();
+        var inventory = new InventoryPage(Page);
+        await inventory.ExpectLoadedAsync();
+        return inventory;
+    }
+
     public async Task<CheckoutCompletePage> FinishAsync()
     {
         await DataTest("finish").ClickAsync();

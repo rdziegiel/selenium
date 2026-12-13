@@ -21,6 +21,15 @@ public sealed class CartPage(IPage page) : BasePage(page)
 
     public ILocator Item(string productName) => Items.Filter(new() { HasText = productName });
 
+    /// <summary>Klika nazwę produktu w koszyku i zwraca stronę jego szczegółów.</summary>
+    public async Task<ProductDetailsPage> OpenProductAsync(string productName)
+    {
+        await ItemNames.GetByText(productName, new() { Exact = true }).ClickAsync();
+        var details = new ProductDetailsPage(Page);
+        await details.ExpectLoadedAsync();
+        return details;
+    }
+
     public Task RemoveAsync(string productName) =>
         DataTest($"remove-{productName.ToSlug()}").ClickAsync();
 
