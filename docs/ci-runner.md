@@ -23,31 +23,6 @@ Te same kroki można wykonać lokalnie, bez GitHuba: skryptem `scripts/ci-local.
 
 Pull requesty z forków też uruchamiają testy, ale na maszynach GitHuba, bez dostępu do sekretów i do Twojego komputera.
 
-## Przebieg nocny i mail z wynikiem (`nightly.yml`)
-
-Codziennie o **00:00 czasu polskiego** workflow `Nightly UI tests` uruchamia oba projekty
-(wywołuje `ui-tests.yml` i `ui-tests-ts.yml` przez `workflow_call`), a na końcu **zawsze** wysyła mail
-z wynikiem: status każdego projektu, liczby testów (C#: passed / failed / not run / total; TS: passed / failed / flaky / skipped)
-i link do przebiegu z raportami HTML. Można go też uruchomić ręcznie: **Actions → Nightly UI tests → Run workflow**.
-
-| Element | Jak działa |
-|---|---|
-| Godzina | cron GitHuba jest w UTC, więc są dwa terminy (`0 23 * * *` i `0 22 * * *`); job `gate` przepuszcza ten, który danego dnia wypada o północy w strefie Europe/Warsaw (zima / lato). Drugi przebieg kończy się od razu, z zadaniami „skipped” |
-| Opóźnienia | GitHub uruchamia zaplanowane przebiegi z opóźnieniem do kilkunastu minut, przy dużym obciążeniu dłuższym |
-| Mail | `dawidd6/action-send-mail` przez SMTP Gmaila (`smtp.gmail.com:465`), wysyłany także gdy testy nie przeszły |
-| Wyłączenie po 60 dniach | w publicznym repozytorium GitHub wyłącza harmonogram po 60 dniach bez commitów; włącza się go ponownie w Actions → Nightly UI tests → **Enable workflow** |
-
-Wymagane sekrety repozytorium (**Settings → Secrets and variables → Actions → New repository secret**):
-
-| Sekret | Wartość |
-|---|---|
-| `MAIL_USERNAME` | adres Gmail, z którego idzie mail (np. własny) |
-| `MAIL_PASSWORD` | **hasło aplikacji** Google (16 znaków), nie zwykłe hasło do konta: https://myaccount.google.com/apppasswords (wymaga weryfikacji dwuetapowej) |
-| `MAIL_TO` | adres odbiorcy wyników |
-
-Bez tych sekretów przebieg testów działa, a zadanie `notify` kończy się błędem z listą brakujących sekretów.
-Adres odbiorcy jest sekretem celowo: plik workflow w publicznym repozytorium widzi każdy.
-
 ## Lokalne CI bez GitHuba (`scripts/ci-local.ps1`)
 
 Te same kroki co oba workflowy, uruchamiane od razu na tym komputerze, bez GitHuba i dodatkowych narzędzi.
@@ -98,7 +73,6 @@ Artefakty: na GitHubie wysyła je `upload-artifact@v7`, a pod `act` osobny krok 
 |---|---|---|
 | `ui-tests.yml` (C#) | push / PR do `main` ze zmianami w `SauceDemo.UiTests/**` lub `scripts/trx2html.js`, ręcznie | .NET 10 + Node 22 → build Release → Chromium → `dotnet test` bez okien → podsumowanie → raport HTML → artefakty `test-artifacts-cs` |
 | `ui-tests-ts.yml` (TS) | push / PR do `main` ze zmianami w `SauceDemo.PlaywrightTs/**`, ręcznie | Node 22 (cache npm) → `npm ci` → typecheck → Chromium → `npx playwright test` (`CI=true`) → artefakty `playwright-report-ts` |
-| `nightly.yml` | codziennie 00:00 czasu polskiego, ręcznie | oba workflowy powyżej (`workflow_call`) → mail z wynikiem (zawsze) |
 
 Zachowanie w CI:
 - **bez okien:** C# przez parametry `Playwright.LaunchOptions.Headless=true SlowMo=0` (`.runsettings` zostaje bez zmian

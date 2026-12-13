@@ -28,12 +28,7 @@ export default defineConfig({
   workers: process.env.CI ? 2 : 4,
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  // W CI dodatkowo wyniki w JSON: z nich workflow nocny bierze liczby testów do maila.
-  reporter: [
-    ['list'],
-    ['html', { open: 'never' }],
-    ...(process.env.CI ? [['json', { outputFile: 'test-results/results.json' }] as const] : []),
-  ],
+  reporter: [['list'], ['html', { open: 'never' }]],
 
   use: {
     baseURL: process.env.BASE_URL ?? 'https://www.saucedemo.com',
