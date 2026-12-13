@@ -18,7 +18,7 @@ Różnią się tylko tym, co narzuca dany język i test runner.
 | [architektura.md](architektura.md) | Wspólne założenia: warstwy, Page Object, sesja logowania, izolacja, artefakty, CI |
 | [csharp.md](csharp.md) | Projekt C#: konfiguracja, klasy bazowe, API Page Objectów, uruchamianie, debug, rozbudowa |
 | [typescript.md](typescript.md) | Projekt TypeScript: konfiguracja, fixture'y, API Page Objectów, uruchamianie, debug, rozbudowa |
-| [ci-runner.md](ci-runner.md) | CI: lokalny runner GitHub Actions na Windows, instalacja i obsługa |
+| [ci-runner.md](ci-runner.md) | CI: GitHub Actions (windows-latest), lokalne CI (`ci-local.ps1`, `act`), raporty |
 | [wydajnosc.md](wydajnosc.md) | Testy wydajnościowe C#: 50 równoczesnych użytkowników, progi, raport, ograniczenia |
 | [scenariusze.md](scenariusze.md) | Katalog wszystkich testów z odpowiednikami C# ↔ TS, tagami i danymi |
 | [znane-problemy.md](znane-problemy.md) | Pułapki konfiguracji i rzeczy do poprawy |

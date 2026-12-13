@@ -221,9 +221,7 @@
         "-W",
         ".github/workflows/ui-tests.yml",
         "-P",
-        "self-hosted=-self-hosted",
-        "-P",
-        "windows=-self-hosted",
+        "windows-latest=-self-hosted",
         "--artifact-server-path",
         "ci-output/act"
       ],
@@ -242,9 +240,7 @@
         "-W",
         ".github/workflows/ui-tests-ts.yml",
         "-P",
-        "self-hosted=-self-hosted",
-        "-P",
-        "windows=-self-hosted",
+        "windows-latest=-self-hosted",
         "--artifact-server-path",
         "ci-output/act"
       ],

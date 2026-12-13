@@ -1,7 +1,7 @@
 name: UI tests (C#)
 
-# Uruchamiane na lokalnym runnerze (self-hosted, Windows). Repozytorium musi zostać prywatne:
-# runner wykonuje kod z repozytorium na komputerze, na którym działa.
+# Uruchamiane na serwerach GitHuba (windows-latest): dla publicznego repozytorium bez limitu minut,
+# nic nie działa na Twoim komputerze. Lokalnie ten sam workflow: act albo scripts/ci-local.ps1.
 on:
   push:
     branches: [main]
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: [self-hosted, windows]
+    runs-on: windows-latest
     timeout-minutes: 30
     defaults:
       run:
@@ -33,7 +33,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Runner korzysta z narzędzi zainstalowanych na komputerze (.NET 10 SDK, Node.js do raportu HTML).
+      # .NET 10 SDK do testów, Node.js do raportu HTML (scripts/trx2html.js).
+      # Pod act (env.ACT) pomijane: lokalnie używane są narzędzia zainstalowane na komputerze.
+      - uses: actions/setup-dotnet@v4
+        if: ${{ !env.ACT }}
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-node@v4
+        if: ${{ !env.ACT }}
+        with:
+          node-version: 22
+
       - name: Tool versions
         run: |
           dotnet --version

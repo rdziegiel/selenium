@@ -1,23 +1,31 @@
-# CI: lokalny runner GitHub Actions (Windows)
+# CI: GitHub Actions i uruchamianie lokalne
 
-Workflowy z `.github/workflows` wykonuje runner zainstalowany na własnym komputerze z Windows
-(`runs-on: [self-hosted, windows]`), a nie serwery GitHuba. Wyniki, logi i artefakty widać na GitHubie
-w zakładce **Actions**.
+Workflowy z `.github/workflows` działają na **serwerach GitHuba** (`runs-on: windows-latest`).
+Dla publicznego repozytorium minuty są bez limitu, a na Twoim komputerze nic się nie uruchamia.
+Wyniki, logi i artefakty widać na GitHubie w zakładce **Actions**.
 
 ```
-GitHub (push / pull request / ręcznie)  ──zadanie──►  runner na PC  ──►  dotnet test / npx playwright test
-            ▲                                                                       │
-            └──────────── logi, podsumowanie, artefakty (Actions) ◄─────────────────┘
+GitHub (push / pull request / ręcznie)  ──►  maszyna windows-latest  ──►  dotnet test / npx playwright test
+                                                                                    │
+                  logi, podsumowanie, artefakty (zakładka Actions)  ◄───────────────┘
 ```
 
-Runner łączy się z GitHubem wychodząco (HTTPS), więc nie trzeba otwierać portów.
+Te same kroki można wykonać lokalnie, bez GitHuba: skryptem `scripts/ci-local.ps1` albo narzędziem `act`
+(opis niżej).
 
-> **Bezpieczeństwo.** Runner wykonuje kod z repozytorium na Twoim komputerze. Repozytorium musi pozostać
-> **prywatne**. W publicznym repozytorium dowolny pull request z forka mógłby uruchomić kod na tej maszynie.
+## Uruchamianie na GitHubie
+
+| Sposób | Jak |
+|---|---|
+| Automatycznie | push do `main` albo pull request do `main` ze zmianami w danym projekcie (filtr `paths`) |
+| Ręcznie | **Actions** → wybierz workflow → **Run workflow** → gałąź `main` |
+| Wyniki | **Actions** → przebieg → podsumowanie (tabela wyników C#) i sekcja **Artifacts** na dole strony |
+
+Pull requesty z forków też uruchamiają testy, ale na maszynach GitHuba, bez dostępu do sekretów i do Twojego komputera.
 
 ## Lokalne CI bez GitHuba (`scripts/ci-local.ps1`)
 
-Te same kroki co oba workflowy, uruchamiane od razu na tym komputerze, bez GitHuba, runnera i dodatkowych narzędzi.
+Te same kroki co oba workflowy, uruchamiane od razu na tym komputerze, bez GitHuba i dodatkowych narzędzi.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\ci-local.ps1              # oba projekty, ostatni commit
@@ -47,27 +55,29 @@ Zadania VS Code (Terminal → Run Task):
 | Zadanie | Polecenie |
 |---|---|
 | `ci: act - lista workflowów` | `act -l` |
-| `ci: act - UI tests (C#)` | `act workflow_dispatch -W .github/workflows/ui-tests.yml -P self-hosted=-self-hosted -P windows=-self-hosted --artifact-server-path ci-output/act` |
+| `ci: act - UI tests (C#)` | `act workflow_dispatch -W .github/workflows/ui-tests.yml -P windows-latest=-self-hosted --artifact-server-path ci-output/act` |
 | `ci: act - UI tests (TypeScript)` | to samo dla `ui-tests-ts.yml` |
 | `ci: act - wszystkie workflowy` | oba powyższe po kolei |
 
-`-P self-hosted=-self-hosted -P windows=-self-hosted` każe uruchamiać zadania z `runs-on: [self-hosted, windows]`
-bezpośrednio na Windows, bez kontenerów. Ostrzeżenie `Couldn't get a valid docker connection` jest wtedy normalne.
+`-P windows-latest=-self-hosted` każe uruchamiać zadania z `runs-on: windows-latest` bezpośrednio na tym komputerze,
+bez kontenerów. Ostrzeżenie `Couldn't get a valid docker connection` jest wtedy normalne.
+Kroki `setup-dotnet` / `setup-node` mają `if: ${{ !env.ACT }}`: pod `act` są pomijane i używane są .NET oraz Node.js
+zainstalowane na komputerze (`setup-dotnet` nie ma uprawnień do `C:\Program Files\dotnet`).
 `act` używa bieżących plików z dysku (także niezacommitowanych), a artefakty zapisuje w `ci-output/act/`.
 
 ## Workflowy
 
 | Plik | Uruchamia się | Kroki |
 |---|---|---|
-| `ui-tests.yml` (C#) | push / PR do `main` ze zmianami w `SauceDemo.UiTests/**` lub `scripts/trx2html.js`, ręcznie | build Release → Chromium → `dotnet test` bez okien → podsumowanie → raport HTML → artefakty `test-artifacts-cs` |
-| `ui-tests-ts.yml` (TS) | push / PR do `main` ze zmianami w `SauceDemo.PlaywrightTs/**`, ręcznie | `npm ci` → typecheck → Chromium → `npx playwright test` (`CI=true`) → artefakty `playwright-report-ts` |
+| `ui-tests.yml` (C#) | push / PR do `main` ze zmianami w `SauceDemo.UiTests/**` lub `scripts/trx2html.js`, ręcznie | .NET 10 + Node 22 → build Release → Chromium → `dotnet test` bez okien → podsumowanie → raport HTML → artefakty `test-artifacts-cs` |
+| `ui-tests-ts.yml` (TS) | push / PR do `main` ze zmianami w `SauceDemo.PlaywrightTs/**`, ręcznie | Node 22 (cache npm) → `npm ci` → typecheck → Chromium → `npx playwright test` (`CI=true`) → artefakty `playwright-report-ts` |
 
 Zachowanie w CI:
 - **bez okien:** C# przez parametry `Playwright.LaunchOptions.Headless=true SlowMo=0` (`.runsettings` zostaje bez zmian
   dla pracy lokalnej), TS przez `headless: !!process.env.CI` w `playwright.config.ts`;
 - testy wydajnościowe (`[Explicit]`) i znany błąd (`[Ignore]`) nie są uruchamiane;
 - nowy push na tę samą gałąź anuluje trwający przebieg (`concurrency`);
-- `actions/checkout` czyści katalog roboczy (`git clean -ffdx`), więc każdy przebieg zaczyna od zera.
+- każdy przebieg dostaje świeżą maszynę wirtualną; artefakty są przechowywane 90 dni (domyślnie).
 
 ## Raporty z testów
 
@@ -86,62 +96,40 @@ node scripts\trx2html.js SauceDemo.UiTests\TestResults\results.trx report.html
 Raport TS najlepiej otwierać przez `npx playwright show-report <katalog raportu>` (z katalogu `SauceDemo.PlaywrightTs`):
 serwer HTTP pozwala obejrzeć też trace.
 
-## Wymagania na komputerze z runnerem
+## Opcjonalnie: własny runner (tylko repozytorium prywatne)
 
-| Narzędzie | Uwagi |
-|---|---|
-| Windows 10/11 x64 | – |
-| .NET 10 SDK | instalacja dla całego komputera (`C:\Program Files\dotnet`, w systemowym PATH) |
-| Node.js 20+ | instalacja dla całego komputera (`C:\Program Files\nodejs`, w systemowym PATH); potrzebny też w zadaniu C# (raport HTML) |
-| Windows PowerShell 5.1 | wbudowany; workflowy używają `shell: powershell`, PowerShell 7 nie jest potrzebny |
+Zamiast maszyn GitHuba workflowy może wykonywać runner zainstalowany na własnym komputerze
+(np. gdy w prywatnym repozytorium kończą się darmowe minuty).
 
-Workflowy nie instalują .NET ani Node (`setup-dotnet` / `setup-node`), tylko używają tych z komputera.
-Przeglądarkę Chromium instalują same, w profilu konta, na którym działa runner.
-
-## Instalacja runnera
+> **Bezpieczeństwo.** Własny runner wykonuje kod z repozytorium na Twoim komputerze. Używaj go **wyłącznie
+> w repozytorium prywatnym**: w publicznym dowolny pull request z forka mógłby uruchomić kod na tej maszynie.
 
 1. Na GitHubie: repozytorium → **Settings → Actions → Runners → New self-hosted runner** → **Windows**, **x64**.
-   Strona pokazuje polecenia z adresem i **tokenem rejestracyjnym** (ważnym ok. 1 godziny).
-2. W PowerShellu (zwykłym, nie administratora):
-
-   ```powershell
-   mkdir C:\actions-runner; cd C:\actions-runner
-   # pobranie i rozpakowanie: skopiuj dwa polecenia "Download" ze strony GitHuba (zawierają aktualną wersję)
-   ```
-
-3. Rejestracja (w PowerShellu **jako administrator**, bo instaluje usługę Windows):
+   Strona pokazuje polecenia pobrania i **token rejestracyjny** (ważny ok. 1 godziny).
+2. Pobranie do `C:\actions-runner` (polecenia „Download” ze strony), potem w PowerShellu **jako administrator**:
 
    ```powershell
    cd C:\actions-runner
-   .\config.cmd --url https://github.com/rdziegiel/PlaywrightFramework --token <TOKEN> `
+   .\config.cmd --url https://github.com/<właściciel>/<repozytorium> --token <TOKEN> `
        --name $env:COMPUTERNAME --labels windows --work _work --runasservice --unattended
    ```
 
-   Usługa `actions.runner.*` działa na koncie `NT AUTHORITY\NETWORK SERVICE`, startuje z Windowsem
-   i działa w tle, także bez zalogowanego użytkownika.
-
-4. Sprawdzenie: na GitHubie w **Settings → Actions → Runners** runner ma status **Idle**.
-5. Pierwszy przebieg: **Actions → UI tests (C#) → Run workflow**.
-
-### Uruchamianie bez usługi (do prób)
-
-Bez `--runasservice` runner działa tylko, gdy jest otwarty: `.\run.cmd` w `C:\actions-runner`, zatrzymanie `Ctrl+C`.
-
-## Obsługa
+3. W obu workflowach zmień `runs-on: windows-latest` na `runs-on: [self-hosted, windows]`.
+   Kroki `setup-dotnet` / `setup-node` można wtedy usunąć: runner używa .NET 10 SDK i Node.js zainstalowanych
+   na komputerze dla wszystkich użytkowników (systemowy `PATH`).
 
 | Czynność | Polecenie / miejsce |
 |---|---|
 | Stan usługi | `Get-Service actions.runner.*` |
 | Zatrzymanie / start | `Stop-Service actions.runner.*` / `Start-Service actions.runner.*` (jako administrator) |
 | Logi runnera | `C:\actions-runner\_diag\` |
-| Katalog roboczy (repozytorium, wyniki) | `C:\actions-runner\_work\PlaywrightFramework\` |
 | Wyrejestrowanie | Settings → Runners → runner → **Remove** (daje token), potem `.\config.cmd remove --token <TOKEN>` |
 
 ## Najczęstsze problemy
 
 | Objaw | Przyczyna i rozwiązanie |
 |---|---|
-| Zadanie wisi w stanie „Queued” | runner offline: sprawdź usługę i `_diag\`; etykiety w `runs-on` muszą pasować (`self-hosted`, `windows`) |
-| `dotnet` / `node` nie znaleziony | narzędzie zainstalowane tylko dla jednego użytkownika; zainstaluj dla całego komputera lub dodaj do systemowego PATH i zrestartuj usługę |
-| Testy przekraczają czas przy innych zajęciach na komputerze | runner używa tego samego CPU; testy idą po 4 równolegle (C#) i 2 (TS) |
-| Błąd przy pobieraniu Chromium | brak internetu albo proxy; konto usługi nie dziedziczy ustawień proxy użytkownika |
+| Workflow nie wystartował po pushu | zmiany poza filtrem `paths` (np. tylko `docs/`); uruchom ręcznie przez **Run workflow** |
+| Zadanie wisi w stanie „Queued” | przy własnym runnerze: runner offline albo etykiety w `runs-on` nie pasują |
+| Testy padają tylko w CI (timeout) | strona saucedemo.com wolniej odpowiada; TS ma w CI 1 ponowienie, C# nie ma ponowień — sprawdź trace w artefaktach |
+| Błąd przy pobieraniu Chromium | chwilowy problem z siecią po stronie GitHuba; uruchom ponownie (**Re-run jobs**) |

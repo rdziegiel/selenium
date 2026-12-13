@@ -103,10 +103,10 @@ Dla testów zaliczonych trace jest odrzucany, więc nie zajmuje miejsca.
 | Liczba wątków / workerów | 4 (`LevelOfParallelism(4)`) | 4 lokalnie, 2 na CI |
 | Ponowienia | brak | 0 lokalnie, 1 na CI |
 
-## CI (GitHub Actions, lokalny runner)
+## CI (GitHub Actions)
 
-Dwa niezależne workflowy w `.github/workflows/` wykonuje **runner na własnym komputerze z Windows**
-(`runs-on: [self-hosted, windows]`). Uruchamiają się przy push / pull request do `main` ze zmianami w swoim projekcie
+Dwa niezależne workflowy w `.github/workflows/` działają na **serwerach GitHuba**
+(`runs-on: windows-latest`). Uruchamiają się przy push / pull request do `main` ze zmianami w swoim projekcie
 oraz ręcznie (`workflow_dispatch`). W CI przeglądarki działają bez okien.
 
 | Workflow | Kroki | Artefakt |
@@ -115,4 +115,4 @@ oraz ręcznie (`workflow_dispatch`). W CI przeglądarki działają bez okien.
 | `ui-tests-ts.yml` (TS) | `npm ci` → typecheck → Chromium → `npx playwright test` (`CI=true`) | `playwright-report-ts`: `playwright-report/` + `test-results/` |
 
 Artefakty są wysyłane zawsze (`if: always()`), także gdy testy nie przejdą.
-Instalacja i obsługa runnera: [ci-runner.md](ci-runner.md).
+Uruchamianie na GitHubie i lokalnie (`ci-local.ps1`, `act`): [ci-runner.md](ci-runner.md).
