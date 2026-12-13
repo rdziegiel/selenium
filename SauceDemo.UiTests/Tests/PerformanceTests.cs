@@ -1,8 +1,5 @@
-using Microsoft.Playwright.NUnit;
 using NUnit.Framework;
-using SauceDemo.UiTests.Components;
 using SauceDemo.UiTests.Config;
-using SauceDemo.UiTests.Models;
 using SauceDemo.UiTests.Pages;
 using SauceDemo.UiTests.Performance;
 
