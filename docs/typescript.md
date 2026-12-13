@@ -127,7 +127,7 @@ Odpowiedniki NUnit:
 | `CheckoutInformationPage` | `/checkout-step-one.html` | `errorMessage` | `fill(info)`, `submit()` (bez czekania na przejście); `continueWith(info)` → `CheckoutOverviewPage` |
 | `CheckoutOverviewPage` | `/checkout-step-two.html` | `itemNames`, `subtotal`, `tax`, `total` | `finish()` → `CheckoutCompletePage` |
 | `CheckoutCompletePage` | `/checkout-complete.html` | `header` | `backToProducts()` → `InventoryPage` |
-| `HeaderComponent` | – | `cartLink`, `cartBadge` | `openCart()` → `CartPage`; `logout()` → `LoginPage` |
+| `HeaderComponent` | – | `cartLink`, `cartBadge`, `menuButton`, `menuPanel` | `openCart()` → `CartPage`; `openMenu()` (czeka na ustabilizowane menu, zob. [znane-problemy.md](znane-problemy.md)); `logout()` → `LoginPage` |
 
 Wszystkie akcje są asynchroniczne (`Promise`). Lokatory są polami lub getterami i nie wymagają `await`.
 
