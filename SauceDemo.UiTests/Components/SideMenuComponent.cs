@@ -30,24 +30,34 @@ public sealed class SideMenuComponent(IPage page)
     public ILocator ResetAppStateLink => DataTest("reset-sidebar-link");
 
     /// <summary>
-    /// Panel menu. Zamknięte menu jest tylko wysunięte poza ekran (Playwright uznaje jego linki za widoczne),
-    /// dlatego o stanie menu mówi atrybut aria-hidden panelu, a nie widoczność linków.
+    /// Panel menu (react-burger-menu). Stan otwarcia mówi atrybut aria-hidden panelu.
+    /// Zamknięte menu najpierw jest tylko wysunięte poza ekran (Playwright uznaje jego linki za widoczne),
+    /// a atrybut hidden (display: none) dostaje dopiero ok. 0,5 s później, po zakończeniu animacji.
     /// </summary>
     public ILocator Panel => page.Locator(".bm-menu-wrap");
 
     public async Task<bool> IsOpenAsync() => await Panel.GetAttributeAsync("aria-hidden") == "false";
 
+    /// <summary>
+    /// Otwiera menu. Najpierw czeka, aż zamknięte menu się ustabilizuje (atrybut hidden): kliknięcie
+    /// w ciągu ok. 0,5 s od wyrenderowania strony albo od zamknięcia menu otwiera je tylko pozornie —
+    /// spóźnione hidden="true" ukrywa panel mimo aria-hidden="false" i linki pozostają niewidoczne
+    /// (błąd komponentu menu w aplikacji, widoczny na wolniejszych maszynach CI).
+    /// </summary>
     public async Task OpenAsync()
     {
+        await Assertions.Expect(Panel).ToBeHiddenAsync();
         await OpenButton.ClickAsync();
         await Assertions.Expect(Panel).ToHaveAttributeAsync("aria-hidden", "false");
+        await Assertions.Expect(Panel).ToBeVisibleAsync();
     }
 
-    /// <summary>Zamyka menu przyciskiem X.</summary>
+    /// <summary>Zamyka menu przyciskiem X i czeka do końca animacji (panel ukryty).</summary>
     public async Task CloseAsync()
     {
         await CloseButton.ClickAsync();
         await Assertions.Expect(Panel).ToHaveAttributeAsync("aria-hidden", "true");
+        await Assertions.Expect(Panel).ToBeHiddenAsync();
     }
 
     public async Task<InventoryPage> GoToAllItemsAsync()
@@ -96,36 +106,14 @@ public sealed class SideMenuComponent(IPage page)
         return target;
     }
 
-    // Tuż po wejściu na stronę aplikacja potrafi się jeszcze raz przerysować i zamknąć świeżo otwarte menu
-    // (trace: aria-hidden="false" potwierdzone, chwilę później link "not visible" aż do timeoutu).
-    // Jeśli kliknięcie się nie uda, a menu jest zamknięte, otwieramy je ponownie i próbujemy jeszcze raz.
-    private const int MenuClickAttempts = 3;
-    private const float MenuClickRetryTimeoutMs = 3000;
-
     private async Task ClickInMenuAsync(ILocator link)
     {
-        for (var attempt = 1; ; attempt++)
+        if (!await IsOpenAsync())
         {
-            if (!await IsOpenAsync())
-            {
-                await OpenAsync();
-            }
-
-            var isLastAttempt = attempt == MenuClickAttempts;
-            try
-            {
-                await link.ClickAsync(new() { Timeout = isLastAttempt ? null : MenuClickRetryTimeoutMs });
-                return;
-            }
-            catch (TimeoutException) when (!isLastAttempt)
-            {
-                if (await IsOpenAsync())
-                {
-                    throw; // menu otwarte, a link nie działa: to prawdziwy błąd, nie ponawiamy
-                }
-                // Menu zamknęło się samo: kolejna próba.
-            }
+            await OpenAsync();
         }
+
+        await link.ClickAsync();
     }
 
     private ILocator DataTest(string value) => page.Locator($"[data-test='{value}']");
