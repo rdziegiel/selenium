@@ -15,6 +15,28 @@ Runner łączy się z GitHubem wychodząco (HTTPS), więc nie trzeba otwierać p
 > **Bezpieczeństwo.** Runner wykonuje kod z repozytorium na Twoim komputerze. Repozytorium musi pozostać
 > **prywatne**. W publicznym repozytorium dowolny pull request z forka mógłby uruchomić kod na tej maszynie.
 
+## Lokalne CI bez GitHuba (`scripts/ci-local.ps1`)
+
+Te same kroki co oba workflowy, uruchamiane od razu na tym komputerze, bez GitHuba, runnera i dodatkowych narzędzi.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\ci-local.ps1              # oba projekty, ostatni commit
+powershell -ExecutionPolicy Bypass -File scripts\ci-local.ps1 -Job cs      # tylko C# (albo -Job ts)
+powershell -ExecutionPolicy Bypass -File scripts\ci-local.ps1 -UseWorkingTree   # z niezacommitowanymi zmianami
+```
+
+W VS Code: zadanie **`ci: local (C# + TS, jak GitHub Actions)`**.
+
+| Etap | Co robi |
+|---|---|
+| Checkout | czysta kopia repozytorium z ostatniego commita w `%TEMP%\playwright-framework-ci` (z `-UseWorkingTree`: bieżące pliki bez ignorowanych) |
+| C# | `dotnet build -c Release` → Chromium → `dotnet test` bez okien (TRX) |
+| TS | `npm ci` → typecheck → Chromium → `npx playwright test` z `CI=true` |
+| Wyniki | `ci-output/<data-godzina>/`: `summary.md`, `cs/TestResults` (TRX), `cs/artifacts` (zrzuty, trace), `ts/playwright-report` |
+
+Porażka kroku zatrzymuje dalsze kroki danego zadania (jak w GitHub Actions), a drugie zadanie wykonuje się dalej.
+Kod wyjścia: 0, gdy wszystko przeszło, 1 przy porażce. Katalog `ci-output/` jest w `.gitignore`.
+
 ## Workflowy
 
 | Plik | Uruchamia się | Kroki |

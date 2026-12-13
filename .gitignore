@@ -13,3 +13,6 @@ blob-report/
 
 # Plik generowany przez rozszerzenie VS Code (Open Test Adapter), nieużywany przez projekt
 .vscode/open-test-adapter/
+
+# Wyniki lokalnego CI (scripts/ci-local.ps1)
+ci-output/
