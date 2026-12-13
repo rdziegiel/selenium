@@ -30,9 +30,9 @@ W VS Code: zadanie **`ci: local (C# + TS, jak GitHub Actions)`**.
 | Etap | Co robi |
 |---|---|
 | Checkout | czysta kopia repozytorium z ostatniego commita w `%TEMP%\playwright-framework-ci` (z `-UseWorkingTree`: bieżące pliki bez ignorowanych) |
-| C# | `dotnet build -c Release` → Chromium → `dotnet test` bez okien (TRX) |
+| C# | `dotnet build -c Release` → Chromium → `dotnet test` bez okien (TRX) → raport HTML z TRX |
 | TS | `npm ci` → typecheck → Chromium → `npx playwright test` z `CI=true` |
-| Wyniki | `ci-output/<data-godzina>/`: `summary.md`, `cs/TestResults` (TRX), `cs/artifacts` (zrzuty, trace), `ts/playwright-report` |
+| Wyniki | `ci-output/<data-godzina>/`: `summary.md`, `cs/TestResults` (`results.trx` + raport `report.html`), `cs/artifacts` (zrzuty, trace), `ts/playwright-report` |
 
 Porażka kroku zatrzymuje dalsze kroki danego zadania (jak w GitHub Actions), a drugie zadanie wykonuje się dalej.
 Kod wyjścia: 0, gdy wszystko przeszło, 1 przy porażce. Katalog `ci-output/` jest w `.gitignore`.
@@ -59,7 +59,7 @@ bezpośrednio na Windows, bez kontenerów. Ostrzeżenie `Couldn't get a valid do
 
 | Plik | Uruchamia się | Kroki |
 |---|---|---|
-| `ui-tests.yml` (C#) | push / PR do `main` ze zmianami w `SauceDemo.UiTests/**`, ręcznie | build Release → Chromium → `dotnet test` bez okien → podsumowanie → artefakty `test-artifacts-cs` |
+| `ui-tests.yml` (C#) | push / PR do `main` ze zmianami w `SauceDemo.UiTests/**` lub `scripts/trx2html.js`, ręcznie | build Release → Chromium → `dotnet test` bez okien → podsumowanie → raport HTML → artefakty `test-artifacts-cs` |
 | `ui-tests-ts.yml` (TS) | push / PR do `main` ze zmianami w `SauceDemo.PlaywrightTs/**`, ręcznie | `npm ci` → typecheck → Chromium → `npx playwright test` (`CI=true`) → artefakty `playwright-report-ts` |
 
 Zachowanie w CI:
@@ -69,13 +69,30 @@ Zachowanie w CI:
 - nowy push na tę samą gałąź anuluje trwający przebieg (`concurrency`);
 - `actions/checkout` czyści katalog roboczy (`git clean -ffdx`), więc każdy przebieg zaczyna od zera.
 
+## Raporty z testów
+
+| Projekt | Raport | Lokalne CI (`ci-local.ps1`) | GitHub Actions / `act` |
+|---|---|---|---|
+| C# | `report.html`: kafelki Passed / Failed / Not run / Total, testy pogrupowane według klas, komunikaty błędów i stack trace | `ci-output/<data-godzina>/cs/TestResults/report.html` | artefakt `test-artifacts-cs` → `TestResults/report.html` |
+| TS | raport HTML Playwrighta | `ci-output/<data-godzina>/ts/playwright-report/index.html` | artefakt `playwright-report-ts` → `index.html` |
+
+`dotnet test` sam zapisuje tylko plik TRX. Raport HTML robi z niego `scripts/trx2html.js`
+(sam Node.js, bez pakietów npm), także gdy część testów nie przeszła. Można go uruchomić ręcznie:
+
+```powershell
+node scripts\trx2html.js SauceDemo.UiTests\TestResults\results.trx report.html
+```
+
+Raport TS najlepiej otwierać przez `npx playwright show-report <katalog raportu>` (z katalogu `SauceDemo.PlaywrightTs`):
+serwer HTTP pozwala obejrzeć też trace.
+
 ## Wymagania na komputerze z runnerem
 
 | Narzędzie | Uwagi |
 |---|---|
 | Windows 10/11 x64 | – |
 | .NET 10 SDK | instalacja dla całego komputera (`C:\Program Files\dotnet`, w systemowym PATH) |
-| Node.js 20+ | instalacja dla całego komputera (`C:\Program Files\nodejs`, w systemowym PATH) |
+| Node.js 20+ | instalacja dla całego komputera (`C:\Program Files\nodejs`, w systemowym PATH); potrzebny też w zadaniu C# (raport HTML) |
 | Windows PowerShell 5.1 | wbudowany; workflowy używają `shell: powershell`, PowerShell 7 nie jest potrzebny |
 
 Workflowy nie instalują .NET ani Node (`setup-dotnet` / `setup-node`), tylko używają tych z komputera.

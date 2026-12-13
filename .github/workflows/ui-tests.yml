@@ -7,11 +7,13 @@ on:
     branches: [main]
     paths:
       - 'SauceDemo.UiTests/**'
+      - 'scripts/trx2html.js'
       - '.github/workflows/ui-tests.yml'
   pull_request:
     branches: [main]
     paths:
       - 'SauceDemo.UiTests/**'
+      - 'scripts/trx2html.js'
       - '.github/workflows/ui-tests.yml'
   workflow_dispatch:
 
@@ -31,9 +33,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Runner korzysta z narzędzi zainstalowanych na komputerze (.NET 10 SDK).
+      # Runner korzysta z narzędzi zainstalowanych na komputerze (.NET 10 SDK, Node.js do raportu HTML).
       - name: Tool versions
-        run: dotnet --version
+        run: |
+          dotnet --version
+          node --version
 
       - name: Build
         run: dotnet build --configuration Release
@@ -67,7 +71,15 @@ jobs:
             "|---:|---:|---:|---:|",
             "| $($c.passed) | $($c.failed) | $notRun | $($c.total) |")
 
-      - name: Upload artifacts (traces, screenshots, results)
+      # Raport HTML z pliku TRX (scripts/trx2html.js, wymaga tylko Node.js) -> TestResults/report.html,
+      # trafia do artefaktu test-artifacts-cs razem z TRX.
+      - name: HTML report
+        if: always()
+        run: |
+          if (-not (Test-Path TestResults\results.trx)) { Write-Host 'No TRX file - skipping HTML report'; exit 0 }
+          node ..\scripts\trx2html.js TestResults\results.trx TestResults\report.html "Run #${{ github.run_number }} - ${{ github.ref_name }} @ ${{ github.sha }}"
+
+      - name: Upload artifacts (traces, screenshots, results, HTML report)
         if: always()
         uses: actions/upload-artifact@v4
         with:

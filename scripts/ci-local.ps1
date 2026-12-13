@@ -7,7 +7,7 @@
     1. "Checkout": clean clone of the committed state (HEAD) into a temporary work directory,
        so uncommitted local changes and old build output do not affect the result (like actions/checkout).
     2. Runs the job steps from ui-tests.yml (C#) and ui-tests-ts.yml (TypeScript): headless browsers, CI=true.
-    3. Copies artifacts (TRX, HTML report, traces, screenshots) to ci-output/<timestamp>/ and writes summary.md.
+    3. Copies artifacts (TRX + C# HTML report, TS HTML report, traces, screenshots) to ci-output/<timestamp>/ and writes summary.md.
 
     Exit code: 0 when all jobs passed, 1 otherwise.
 
@@ -106,6 +106,12 @@ if ($Job -in 'all', 'cs') {
             dotnet test --configuration Release --no-build --logger 'trx;LogFileName=results.trx' -- Playwright.LaunchOptions.Headless=true Playwright.LaunchOptions.SlowMo=0
         } | Out-Null
     }
+    # HTML report from TRX (also when some tests failed), like the "HTML report" step in ui-tests.yml.
+    if (Test-Path (Join-Path $dir 'TestResults\results.trx')) {
+        Invoke-Step 'C#' 'HTML report' $dir {
+            node ..\scripts\trx2html.js TestResults\results.trx TestResults\report.html "Local CI $stamp - $revision"
+        } | Out-Null
+    }
     Copy-Artifacts (Join-Path $dir 'TestResults') (Join-Path $outDir 'cs\TestResults')
     Copy-Artifacts (Join-Path $dir 'bin\Release\net10.0\artifacts') (Join-Path $outDir 'cs\artifacts')
 }
@@ -149,6 +155,10 @@ if ($trx) {
     $summary.Add('| Passed | Failed | Not run (Ignore/Explicit) | Total |')
     $summary.Add('|---:|---:|---:|---:|')
     $summary.Add("| $($c.passed) | $($c.failed) | $([int]$c.total - [int]$c.executed) | $($c.total) |")
+    if (Test-Path (Join-Path $outDir 'cs\TestResults\report.html')) {
+        $summary.Add('')
+        $summary.Add('HTML report: cs/TestResults/report.html')
+    }
 }
 if (Test-Path (Join-Path $outDir 'ts\playwright-report\index.html')) {
     $summary.Add('')
