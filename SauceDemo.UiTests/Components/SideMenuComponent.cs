@@ -96,14 +96,36 @@ public sealed class SideMenuComponent(IPage page)
         return target;
     }
 
+    // Tuż po wejściu na stronę aplikacja potrafi się jeszcze raz przerysować i zamknąć świeżo otwarte menu
+    // (trace: aria-hidden="false" potwierdzone, chwilę później link "not visible" aż do timeoutu).
+    // Jeśli kliknięcie się nie uda, a menu jest zamknięte, otwieramy je ponownie i próbujemy jeszcze raz.
+    private const int MenuClickAttempts = 3;
+    private const float MenuClickRetryTimeoutMs = 3000;
+
     private async Task ClickInMenuAsync(ILocator link)
     {
-        if (!await IsOpenAsync())
+        for (var attempt = 1; ; attempt++)
         {
-            await OpenAsync();
-        }
+            if (!await IsOpenAsync())
+            {
+                await OpenAsync();
+            }
 
-        await link.ClickAsync();
+            var isLastAttempt = attempt == MenuClickAttempts;
+            try
+            {
+                await link.ClickAsync(new() { Timeout = isLastAttempt ? null : MenuClickRetryTimeoutMs });
+                return;
+            }
+            catch (TimeoutException) when (!isLastAttempt)
+            {
+                if (await IsOpenAsync())
+                {
+                    throw; // menu otwarte, a link nie działa: to prawdziwy błąd, nie ponawiamy
+                }
+                // Menu zamknęło się samo: kolejna próba.
+            }
+        }
     }
 
     private ILocator DataTest(string value) => page.Locator($"[data-test='{value}']");

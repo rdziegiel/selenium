@@ -63,6 +63,8 @@ Zadania VS Code (Terminal → Run Task):
 bez kontenerów. Ostrzeżenie `Couldn't get a valid docker connection` jest wtedy normalne.
 Kroki `setup-dotnet` / `setup-node` mają `if: ${{ !env.ACT }}`: pod `act` są pomijane i używane są .NET oraz Node.js
 zainstalowane na komputerze (`setup-dotnet` nie ma uprawnień do `C:\Program Files\dotnet`).
+Artefakty: na GitHubie wysyła je `upload-artifact@v7`, a pod `act` osobny krok z `upload-artifact@v4`
+(serwer artefaktów `act` 0.2.x obsługuje tylko protokół v4; na GitHubie ten krok jest pomijany).
 `act` używa bieżących plików z dysku (także niezacommitowanych), a artefakty zapisuje w `ci-output/act/`.
 
 ## Workflowy

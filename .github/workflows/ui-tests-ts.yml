@@ -1,7 +1,7 @@
 name: UI tests (TypeScript)
 
 # Uruchamiane na serwerach GitHuba (windows-latest): dla publicznego repozytorium bez limitu minut,
-# nic nie działa na Twoim komputerze. Lokalnie ten sam workflow: act albo scripts/ci-local.ps1.
+# nic nie dziaĹ‚a na Twoim komputerze. Lokalnie ten sam workflow: act albo scripts/ci-local.ps1.
 on:
   push:
     branches: [main]
@@ -28,13 +28,13 @@ jobs:
         shell: powershell
         working-directory: SauceDemo.PlaywrightTs
     env:
-      # CI=true: przeglądarki bez okien (playwright.config.ts), 1 ponowienie, 2 workery, zakaz test.only.
+      # CI=true: przeglÄ…darki bez okien (playwright.config.ts), 1 ponowienie, 2 workery, zakaz test.only.
       CI: 'true'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      # Pod act (env.ACT) pomijane: lokalnie używany jest Node.js zainstalowany na komputerze.
-      - uses: actions/setup-node@v4
+      # Pod act (env.ACT) pomijane: lokalnie uĹĽywany jest Node.js zainstalowany na komputerze.
+      - uses: actions/setup-node@v7
         if: ${{ !env.ACT }}
         with:
           node-version: 22
@@ -57,7 +57,18 @@ jobs:
         run: npx playwright test
 
       - name: Upload report and traces
-        if: always()
+        if: ${{ always() && !env.ACT }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-ts
+          path: |
+            SauceDemo.PlaywrightTs/playwright-report
+            SauceDemo.PlaywrightTs/test-results
+          if-no-files-found: ignore
+
+      # act (0.2.x) ma serwer artefaktów zgodny tylko z upload-artifact@v4; na GitHubie ten krok jest pomijany.
+      - name: Upload report and traces (act)
+        if: ${{ always() && env.ACT }}
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report-ts
