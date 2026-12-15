@@ -24,6 +24,7 @@ npm run test:debug        # Playwright Inspector
 npm run report            # raport HTML z ostatniego uruchomienia
 npm run codegen           # nagrywanie akcji i lokatorów
 npm run typecheck         # sprawdzenie typów bez uruchamiania testów
+npm run lint              # wykrywanie pominiętego await (ESLint)
 
 npx playwright test tests/cart.spec.ts          # jeden plik
 npx playwright test -g "badge"                  # po nazwie testu

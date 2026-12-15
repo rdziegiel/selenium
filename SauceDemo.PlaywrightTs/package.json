@@ -12,12 +12,15 @@
     "report": "playwright show-report",
     "codegen": "playwright codegen https://www.saucedemo.com",
     "typecheck": "tsc --noEmit",
-    "install:browsers": "playwright install --with-deps"
+    "install:browsers": "playwright install --with-deps",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",
     "@types/node": "^22.10.0",
     "cross-env": "^7.0.3",
-    "typescript": "^5.6.0"
+    "eslint": "^10.17.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.76.0"
   }
 }

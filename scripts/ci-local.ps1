@@ -126,6 +126,7 @@ if ($Job -in 'all', 'ts') {
         $ok = (Invoke-Step 'TS' 'Tool versions' $dir { node --version; npm --version })
         if ($ok) { $ok = Invoke-Step 'TS' 'Install dependencies' $dir { npm ci --no-audit --no-fund } }
         if ($ok) { $ok = Invoke-Step 'TS' 'Type check' $dir { npm run typecheck } }
+        if ($ok) { $ok = Invoke-Step 'TS' 'Lint' $dir { npm run lint } }
         if ($ok) { $ok = Invoke-Step 'TS' 'Install Playwright browsers' $dir { npx playwright install chromium } }
         if ($ok) { Invoke-Step 'TS' 'Run tests' $dir { npx playwright test --reporter=list,html } | Out-Null }
     }

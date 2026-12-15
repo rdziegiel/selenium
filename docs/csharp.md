@@ -12,7 +12,7 @@ który dla każdego testu tworzy `Browser`, `Context` i `Page`.
 
 | Pakiet | Wersja | Po co |
 |---|---|---|
-| `Microsoft.Playwright.NUnit` | 1.49.0 | Playwright + bazowa klasa `PageTest`, asercje `Expect(...)` |
+| `Microsoft.Playwright.NUnit` | 1.66.0 | Playwright + bazowa klasa `PageTest`, asercje `Expect(...)` |
 | `NUnit` / `NUnit3TestAdapter` / `NUnit.Analyzers` | 4.3.2 / 4.6.0 / 4.5.0 | runner testów i analizatory |
 | `Microsoft.NET.Test.Sdk` | 17.12.0 | integracja z `dotnet test` |
 | `Microsoft.Extensions.Configuration.*` (Json, Binder, EnvironmentVariables) | 8.0.x | wczytywanie `TestSettings` |

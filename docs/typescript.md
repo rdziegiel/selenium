@@ -1,6 +1,6 @@
 # Projekt TypeScript: `SauceDemo.PlaywrightTs`
 
-`@playwright/test` 1.49 + TypeScript 5 (`strict`). Odpowiednik 1:1 projektu C#: te same strony, testy i dane.
+`@playwright/test` 1.65 + TypeScript 5 (`strict`). Odpowiednik 1:1 projektu C#: te same strony, testy i dane.
 
 ## Wymagania
 
@@ -12,6 +12,7 @@
 |---|---|
 | `@playwright/test` | runner, przeglądarki, asercje `expect` |
 | `typescript`, `@types/node` | sprawdzanie typów (`npm run typecheck`) |
+| `eslint`, `typescript-eslint` | wykrywanie pominiętego `await` (`npm run lint`, reguły w `eslint.config.mjs`) |
 | `cross-env` | ustawianie zmiennych środowiskowych w skryptach npm niezależnie od systemu |
 
 ## Struktura
@@ -53,7 +54,7 @@ $env:BROWSERS = "chromium,firefox"; npm test          # PowerShell
 BROWSERS=chromium,firefox npm test                     # bash
 ```
 
-Nieznane nazwy w `BROWSERS` są pomijane bez komunikatu.
+Nieznana nazwa albo pusta lista w `BROWSERS` przerywa uruchomienie z komunikatem błędu.
 
 ### Najważniejsze ustawienia
 
@@ -153,6 +154,7 @@ Wszystkie akcje są asynchroniczne (`Promise`). Lokatory są polami lub getteram
 | `npm run report` | `show-report` | raport HTML z ostatniego uruchomienia |
 | `npm run codegen` | `codegen https://www.saucedemo.com` | nagrywanie akcji i lokatorów |
 | `npm run typecheck` | `tsc --noEmit` | sprawdzenie typów |
+| `npm run lint` | `eslint .` | wykrywanie pominiętego `await` |
 | `npm run install:browsers` | `playwright install --with-deps` | instalacja przeglądarek |
 
 ```bash

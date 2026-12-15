@@ -39,7 +39,7 @@ W VS Code: zadanie **`ci: local (C# + TS, jak GitHub Actions)`**.
 |---|---|
 | Checkout | czysta kopia repozytorium z ostatniego commita w `%TEMP%\playwright-framework-ci` (z `-UseWorkingTree`: bieżące pliki bez ignorowanych) |
 | C# | `dotnet build -c Release` → Chromium → `dotnet test` bez okien (TRX) → raport HTML z TRX |
-| TS | `npm ci` → typecheck → Chromium → `npx playwright test` z `CI=true` |
+| TS | `npm ci` → typecheck → lint → Chromium → `npx playwright test` z `CI=true` |
 | Wyniki | `ci-output/<data-godzina>/`: `summary.md`, `cs/TestResults` (`results.trx` + raport `report.html`), `cs/artifacts` (zrzuty, trace), `ts/playwright-report` |
 
 Porażka kroku zatrzymuje dalsze kroki danego zadania (jak w GitHub Actions), a drugie zadanie wykonuje się dalej.
@@ -72,7 +72,7 @@ Artefakty: na GitHubie wysyła je `upload-artifact@v7`, a pod `act` osobny krok 
 | Plik | Uruchamia się | Kroki |
 |---|---|---|
 | `ui-tests.yml` (C#) | push / PR do `main` ze zmianami w `SauceDemo.UiTests/**` lub `scripts/trx2html.js`, ręcznie | .NET 10 + Node 22 → build Release → Chromium → `dotnet test` bez okien → podsumowanie → raport HTML → artefakty `test-artifacts-cs` |
-| `ui-tests-ts.yml` (TS) | push / PR do `main` ze zmianami w `SauceDemo.PlaywrightTs/**`, ręcznie | Node 22 (cache npm) → `npm ci` → typecheck → Chromium → `npx playwright test` (`CI=true`) → artefakty `playwright-report-ts` |
+| `ui-tests-ts.yml` (TS) | push / PR do `main` ze zmianami w `SauceDemo.PlaywrightTs/**`, ręcznie | Node 22 (cache npm) → `npm ci` → typecheck → lint → Chromium → `npx playwright test` (`CI=true`) → artefakty `playwright-report-ts` |
 
 Zachowanie w CI:
 - **bez okien:** C# przez parametry `Playwright.LaunchOptions.Headless=true SlowMo=0` (`.runsettings` zostaje bez zmian

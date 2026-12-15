@@ -32,10 +32,10 @@ czyli opisuje stan sprzed zmiany `.runsettings`.
 Dla Sauce Demo to nie przeszkadza, bo sesja to cookie i localStorage niezależne od przeglądarki.
 Przy aplikacji z sesją zależną od przeglądarki trzeba by tworzyć stan osobno dla każdej z nich.
 
-## 3. `BROWSERS` z literówką uruchamia zero testów (TS)
+## 3. `BROWSERS` z literówką uruchamiał zero testów (TS) – rozwiązane
 
-Nieznane nazwy są po cichu odfiltrowywane. `BROWSERS=chrome` daje tylko projekt `setup` i żadnych testów.
-Propozycja: rzucać wyjątek w `playwright.config.ts`, gdy lista po odfiltrowaniu jest pusta lub coś zostało pominięte.
+Nieznane nazwy były po cichu odfiltrowywane, więc `BROWSERS=chrome` uruchamiał tylko projekt `setup`.
+Teraz nieznana nazwa albo pusta lista przerywa uruchomienie z błędem (`parseBrowsers` w `playwright.config.ts`).
 
 ## 4. Podwójny zrzut ekranu przy porażce (TS)
 

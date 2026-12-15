@@ -14,10 +14,19 @@ const browsers = {
 } as const;
 type BrowserName = keyof typeof browsers;
 
-const selectedBrowsers = (process.env.BROWSERS ?? 'chromium')
-  .split(',')
-  .map((name) => name.trim())
-  .filter((name): name is BrowserName => name in browsers);
+/** Literówka ma przerwać uruchomienie: pominięta po cichu dałaby zielony wynik bez testów. */
+function parseBrowsers(value: string): BrowserName[] {
+  const names = value.split(',').map((name) => name.trim()).filter(Boolean);
+  const isKnown = (name: string): name is BrowserName => Object.hasOwn(browsers, name);
+  const unknown = names.filter((name) => !isKnown(name));
+  if (unknown.length > 0 || names.length === 0) {
+    const reason = unknown.length > 0 ? `nieznana przeglądarka: ${unknown.join(', ')}` : 'pusta lista';
+    throw new Error(`BROWSERS="${value}": ${reason}. Dozwolone: ${Object.keys(browsers).join(', ')}.`);
+  }
+  return [...new Set(names.filter(isKnown))];
+}
+
+const selectedBrowsers = parseBrowsers(process.env.BROWSERS ?? 'chromium');
 
 export default defineConfig({
   testDir: './tests',

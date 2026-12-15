@@ -112,7 +112,7 @@ oraz ręcznie (`workflow_dispatch`). W CI przeglądarki działają bez okien.
 | Workflow | Kroki | Artefakt |
 |---|---|---|
 | `ui-tests.yml` (C#) | `dotnet build -c Release` → Chromium → `dotnet test` (TRX, bez okien) → podsumowanie wyników → raport HTML (`scripts/trx2html.js`) | `test-artifacts-cs`: `bin/Release/net10.0/artifacts` + `TestResults` (`results.trx`, `report.html`) |
-| `ui-tests-ts.yml` (TS) | `npm ci` → typecheck → Chromium → `npx playwright test` (`CI=true`) | `playwright-report-ts`: `playwright-report/` + `test-results/` |
+| `ui-tests-ts.yml` (TS) | `npm ci` → typecheck → lint → Chromium → `npx playwright test` (`CI=true`) | `playwright-report-ts`: `playwright-report/` + `test-results/` |
 
 Artefakty są wysyłane zawsze (`if: always()`), także gdy testy nie przejdą.
 Uruchamianie na GitHubie i lokalnie (`ci-local.ps1`, `act`): [ci-runner.md](ci-runner.md).

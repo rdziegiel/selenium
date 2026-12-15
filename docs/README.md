@@ -5,8 +5,8 @@ napisane na Playwright:
 
 | Projekt | Stos | Uruchamianie |
 |---|---|---|
-| [`SauceDemo.UiTests`](../SauceDemo.UiTests) | C#, .NET 10, NUnit 4, `Microsoft.Playwright.NUnit` 1.49 | `dotnet test` |
-| [`SauceDemo.PlaywrightTs`](../SauceDemo.PlaywrightTs) | TypeScript 5, Node.js 20+, `@playwright/test` 1.49 | `npm test` |
+| [`SauceDemo.UiTests`](../SauceDemo.UiTests) | C#, .NET 10, NUnit 4, `Microsoft.Playwright.NUnit` 1.66 | `dotnet test` |
+| [`SauceDemo.PlaywrightTs`](../SauceDemo.PlaywrightTs) | TypeScript 5, Node.js 20+, `@playwright/test` 1.65 | `npm test` |
 
 Oba projekty mają tę samą architekturę, te same Page Objecty i te same 20 scenariuszy testowych.
 Różnią się tylko tym, co narzuca dany język i test runner.
