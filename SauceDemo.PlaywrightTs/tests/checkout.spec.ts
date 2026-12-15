@@ -22,6 +22,7 @@ test.describe('Checkout', () => {
 
     await expect(overview.itemNames).toHaveText([productNames.backpack]);
     await expect(overview.subtotal).toContainText('$29.99');
+    await expect(overview.tax).toContainText('$2.40');
     await expect(overview.total).toContainText('$32.39');
 
     const complete = await overview.finish();

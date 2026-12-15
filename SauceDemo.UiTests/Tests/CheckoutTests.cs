@@ -29,6 +29,7 @@ public class CheckoutTests : AuthenticatedTest
 
         await Expect(overview.ItemNames).ToHaveTextAsync(new[] { ProductNames.Backpack });
         await Expect(overview.Subtotal).ToContainTextAsync("$29.99");
+        await Expect(overview.Tax).ToContainTextAsync("$2.40");
         await Expect(overview.Total).ToContainTextAsync("$32.39");
 
         var complete = await overview.FinishAsync();

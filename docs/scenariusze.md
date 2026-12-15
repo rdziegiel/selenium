@@ -47,7 +47,7 @@ Test nie zależy więc od zmian asortymentu, tylko od poprawności sortowania.
 
 | | C# | TS | Kroki | Oczekiwany wynik |
 |---|---|---|---|---|
-| ★ | `User_CanCompleteCheckout` | `user can complete checkout` | Backpack → koszyk → Checkout → dane Jan/Kowalski/30-001 → Finish | podsumowanie: pozycja Backpack, subtotal `$29.99`, total `$32.39`; „Thank you for your order!” |
+| ★ | `User_CanCompleteCheckout` | `user can complete checkout` | Backpack → koszyk → Checkout → dane Jan/Kowalski/30-001 → Finish | podsumowanie: pozycja Backpack, subtotal `$29.99`, podatek `$2.40`, total `$32.39`; „Thank you for your order!” |
 | | `IncompleteForm_ShowsValidationError` ×3 | `incomplete form shows validation error: <błąd>` ×3 | formularz z jednym pustym polem → Continue | komunikat walidacji (tabela niżej) |
 
 | Imię | Nazwisko | Kod | Błąd zawiera |
@@ -125,5 +125,4 @@ W C# ten sam krok to `GlobalSetup`, który nie liczy się jako test.
 ## Elementy jeszcze nie pokryte testami
 
 - użytkownik `problem_user` (zdefiniowany w `Users` / `users`, nieużywany);
-- lokator `Tax` / `tax` na podsumowaniu zamówienia (zdefiniowany, nieweryfikowany);
 - testy wydajnościowe w wersji TS (są tylko w C#, zob. [wydajnosc.md](wydajnosc.md)).
