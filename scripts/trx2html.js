@@ -5,44 +5,15 @@
 // Użycie: node scripts/trx2html.js <results.trx> <report.html> [opis przebiegu]
 const fs = require('fs');
 const path = require('path');
+const { readTrx } = require('./trx');
 const [, , trxPath, outPath, runLabel] = process.argv;
 if (!trxPath || !outPath) {
   console.error('Usage: node trx2html.js <results.trx> <report.html> [run label]');
   process.exit(2);
 }
-const xml = fs.readFileSync(trxPath, 'utf8');
-
-const unesc = s => (s || '').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const { results, start, finish } = readTrx(trxPath);
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const attr = (tag, name) => { const m = tag.match(new RegExp(`\\s${name}="([^"]*)"`)); return m ? unesc(m[1]) : ''; };
 
-// testId -> class name
-const classOf = {};
-for (const m of xml.matchAll(/<UnitTest [^>]*id="([^"]+)"[\s\S]*?<TestMethod [^>]*className="([^"]+)"/g)) {
-  classOf[m[1]] = m[2].split('.').pop();
-}
-
-const results = [];
-for (const m of xml.matchAll(/<UnitTestResult ([^>]*?)(\/>|>([\s\S]*?)<\/UnitTestResult>)/g)) {
-  const tag = ' ' + m[1];
-  const body = m[3] || '';
-  const msg = (body.match(/<Message>([\s\S]*?)<\/Message>/) || [])[1] || '';
-  const stack = (body.match(/<StackTrace>([\s\S]*?)<\/StackTrace>/) || [])[1] || '';
-  const dur = attr(tag, 'duration');
-  const [h, mi, s] = dur ? dur.split(':') : ['0', '0', '0'];
-  const sec = (+h) * 3600 + (+mi) * 60 + parseFloat(s);
-  results.push({
-    name: attr(tag, 'testName'),
-    cls: classOf[attr(tag, 'testId')] || '?',
-    outcome: attr(tag, 'outcome'),
-    sec,
-    msg: unesc(msg).trim(),
-    stack: unesc(stack).trim(),
-  });
-}
-
-const times = xml.match(/<Times [^>]*>/)[0];
-const start = new Date(attr(times, 'start')), finish = new Date(attr(times, 'finish'));
 const count = o => results.filter(r => r.outcome === o).length;
 const passed = count('Passed'), failed = count('Failed'), notRun = results.length - passed - failed;
 const label = { Passed: 'Passed', Failed: 'Failed', NotExecuted: 'Not run' };

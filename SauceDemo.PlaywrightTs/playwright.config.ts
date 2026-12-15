@@ -37,7 +37,12 @@ export default defineConfig({
   workers: process.env.CI ? 2 : 4,
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    // Wejście dla scripts/test-summary.js (podsumowanie przebiegu w CI).
+    ...(process.env.CI ? [['json', { outputFile: 'test-results/results.json' }] as const] : []),
+  ],
 
   use: {
     baseURL: process.env.BASE_URL ?? 'https://www.saucedemo.com',

@@ -77,7 +77,7 @@ Nieznana nazwa albo pusta lista w `BROWSERS` przerywa uruchomienie z komunikatem
 | `trace` | `retain-on-failure` |
 | `screenshot` | `only-on-failure` |
 | `headless` | `false`: testy domyślnie uruchamiają się z widocznym oknem |
-| `reporter` | `list` w konsoli + `html` (bez automatycznego otwierania) |
+| `reporter` | `list` w konsoli + `html` (bez automatycznego otwierania); w CI także `json` (`test-results/results.json`) dla podsumowania przebiegu |
 
 ### Projekty
 

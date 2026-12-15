@@ -1,17 +1,19 @@
 name: UI tests (TypeScript)
 
 # Uruchamiane na serwerach GitHuba (windows-latest): dla publicznego repozytorium bez limitu minut,
-# nic nie dziaĹ‚a na Twoim komputerze. Lokalnie ten sam workflow: act albo scripts/ci-local.ps1.
+# nic nie działa na Twoim komputerze. Lokalnie ten sam workflow: act albo scripts/ci-local.ps1.
 on:
   push:
     branches: [main]
     paths:
       - 'SauceDemo.PlaywrightTs/**'
+      - 'scripts/test-summary.js'
       - '.github/workflows/ui-tests-ts.yml'
   pull_request:
     branches: [main]
     paths:
       - 'SauceDemo.PlaywrightTs/**'
+      - 'scripts/test-summary.js'
       - '.github/workflows/ui-tests-ts.yml'
   workflow_dispatch:
 
@@ -28,12 +30,12 @@ jobs:
         shell: powershell
         working-directory: SauceDemo.PlaywrightTs
     env:
-      # CI=true: przeglÄ…darki bez okien (playwright.config.ts), 1 ponowienie, 2 workery, zakaz test.only.
+      # CI=true: przeglądarki bez okien (playwright.config.ts), 1 ponowienie, 2 workery, zakaz test.only.
       CI: 'true'
     steps:
       - uses: actions/checkout@v7
 
-      # Pod act (env.ACT) pomijane: lokalnie uĹĽywany jest Node.js zainstalowany na komputerze.
+      # Pod act (env.ACT) pomijane: lokalnie używany jest Node.js zainstalowany na komputerze.
       - uses: actions/setup-node@v7
         if: ${{ !env.ACT }}
         with:
@@ -58,6 +60,11 @@ jobs:
 
       - name: Run tests
         run: npx playwright test
+
+      # Liczby, testy, które nie przeszły, i testy, które przeszły dopiero po ponowieniu (scripts/test-summary.js).
+      - name: Test summary
+        if: always()
+        run: node ..\scripts\test-summary.js test-results\results.json $env:GITHUB_STEP_SUMMARY
 
       - name: Upload report and traces
         if: ${{ always() && !env.ACT }}

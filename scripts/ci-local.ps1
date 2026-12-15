@@ -7,7 +7,8 @@
     1. "Checkout": clean clone of the committed state (HEAD) into a temporary work directory,
        so uncommitted local changes and old build output do not affect the result (like actions/checkout).
     2. Runs the job steps from ui-tests.yml (C#) and ui-tests-ts.yml (TypeScript): headless browsers, CI=true.
-    3. Copies artifacts (TRX + C# HTML report, TS HTML report, traces, screenshots) to ci-output/<timestamp>/ and writes summary.md.
+    3. Copies artifacts (TRX + C# HTML report, TS HTML report, traces, screenshots) to ci-output/<timestamp>/ and writes summary.md
+       (step results, test counts, failed and flaky tests).
 
     Exit code: 0 when all jobs passed, 1 otherwise.
 
@@ -128,7 +129,7 @@ if ($Job -in 'all', 'ts') {
         if ($ok) { $ok = Invoke-Step 'TS' 'Type check' $dir { npm run typecheck } }
         if ($ok) { $ok = Invoke-Step 'TS' 'Lint' $dir { npm run lint } }
         if ($ok) { $ok = Invoke-Step 'TS' 'Install Playwright browsers' $dir { npx playwright install chromium } }
-        if ($ok) { Invoke-Step 'TS' 'Run tests' $dir { npx playwright test --reporter=list,html } | Out-Null }
+        if ($ok) { Invoke-Step 'TS' 'Run tests' $dir { npx playwright test } | Out-Null }
     }
     finally {
         $env:CI = $previousCi
@@ -147,28 +148,23 @@ $summary.Add('| Job | Step | Status | Time (s) |')
 $summary.Add('|---|---|---|---:|')
 foreach ($r in $results) { $summary.Add("| $($r.Job) | $($r.Step) | $($r.Status) | $($r.Seconds) |") }
 
-$trx = Get-ChildItem (Join-Path $outDir 'cs') -Filter *.trx -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-if ($trx) {
-    [xml]$xml = Get-Content $trx.FullName -Encoding UTF8
-    $c = $xml.TestRun.ResultSummary.Counters
-    $summary.Add('')
-    $summary.Add('## C# tests')
-    $summary.Add('| Passed | Failed | Not run (Ignore/Explicit) | Total |')
-    $summary.Add('|---:|---:|---:|---:|')
-    $summary.Add("| $($c.passed) | $($c.failed) | $([int]$c.total - [int]$c.executed) | $($c.total) |")
-    if (Test-Path (Join-Path $outDir 'cs\TestResults\report.html')) {
-        $summary.Add('')
-        $summary.Add('HTML report: cs/TestResults/report.html')
-    }
-}
-if (Test-Path (Join-Path $outDir 'ts\playwright-report\index.html')) {
-    $summary.Add('')
-    $summary.Add('## TypeScript tests')
-    $summary.Add('HTML report: ts/playwright-report/index.html')
-}
-
 $summaryPath = Join-Path $outDir 'summary.md'
 Set-Content -Path $summaryPath -Value $summary -Encoding UTF8
+
+# Test counts, failed and flaky tests, like the "Test summary" steps in both workflows.
+$summaryScript = Join-Path $WorkDir 'scripts\test-summary.js'
+if ($Job -in 'all', 'cs') {
+    node $summaryScript (Join-Path $outDir 'cs\TestResults\results.trx') $summaryPath
+    if (Test-Path (Join-Path $outDir 'cs\TestResults\report.html')) {
+        Add-Content -Path $summaryPath -Encoding UTF8 -Value @('', 'HTML report: cs/TestResults/report.html')
+    }
+}
+if ($Job -in 'all', 'ts') {
+    node $summaryScript (Join-Path $outDir 'ts\test-results\results.json') $summaryPath
+    if (Test-Path (Join-Path $outDir 'ts\playwright-report\index.html')) {
+        Add-Content -Path $summaryPath -Encoding UTF8 -Value @('', 'HTML report: ts/playwright-report/index.html')
+    }
+}
 
 Write-Section 'Summary'
 $results | Format-Table -AutoSize | Out-String | Write-Host

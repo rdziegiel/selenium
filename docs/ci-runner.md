@@ -19,7 +19,7 @@ Te same kroki można wykonać lokalnie, bez GitHuba: skryptem `scripts/ci-local.
 |---|---|
 | Automatycznie | push do `main` albo pull request do `main` ze zmianami w danym projekcie (filtr `paths`) |
 | Ręcznie | **Actions** → wybierz workflow → **Run workflow** → gałąź `main` |
-| Wyniki | **Actions** → przebieg → podsumowanie (tabela wyników C#) i sekcja **Artifacts** na dole strony |
+| Wyniki | **Actions** → przebieg → podsumowanie (liczby i lista testów, które nie przeszły, zob. [niżej](#podsumowanie-przebiegu)) i sekcja **Artifacts** na dole strony |
 
 Pull requesty z forków też uruchamiają testy, ale na maszynach GitHuba, bez dostępu do sekretów i do Twojego komputera.
 
@@ -40,7 +40,7 @@ W VS Code: zadanie **`ci: local (C# + TS, jak GitHub Actions)`**.
 | Checkout | czysta kopia repozytorium z ostatniego commita w `%TEMP%\playwright-framework-ci` (z `-UseWorkingTree`: bieżące pliki bez ignorowanych) |
 | C# | `dotnet build -c Release` → Chromium → `dotnet test` bez okien (TRX) → raport HTML z TRX |
 | TS | `npm ci` → typecheck → lint → Chromium → `npx playwright test` z `CI=true` |
-| Wyniki | `ci-output/<data-godzina>/`: `summary.md`, `cs/TestResults` (`results.trx` + raport `report.html`), `cs/artifacts` (zrzuty, trace), `ts/playwright-report` |
+| Wyniki | `ci-output/<data-godzina>/`: `summary.md` (kroki, liczby testów, testy nieudane i niestabilne), `cs/TestResults` (`results.trx` + raport `report.html`), `cs/artifacts` (zrzuty, trace), `ts/playwright-report` |
 
 Porażka kroku zatrzymuje dalsze kroki danego zadania (jak w GitHub Actions), a drugie zadanie wykonuje się dalej.
 Kod wyjścia: 0, gdy wszystko przeszło, 1 przy porażce. Katalog `ci-output/` jest w `.gitignore`.
@@ -71,8 +71,8 @@ Artefakty: na GitHubie wysyła je `upload-artifact@v7`, a pod `act` osobny krok 
 
 | Plik | Uruchamia się | Kroki |
 |---|---|---|
-| `ui-tests.yml` (C#) | push / PR do `main` ze zmianami w `SauceDemo.UiTests/**` lub `scripts/trx2html.js`, ręcznie | .NET 10 + Node 22 → build Release → Chromium → `dotnet test` bez okien → podsumowanie → raport HTML → artefakty `test-artifacts-cs` |
-| `ui-tests-ts.yml` (TS) | push / PR do `main` ze zmianami w `SauceDemo.PlaywrightTs/**`, ręcznie | Node 22 (cache npm) → `npm ci` → typecheck → lint → Chromium → `npx playwright test` (`CI=true`) → artefakty `playwright-report-ts` |
+| `ui-tests.yml` (C#) | push / PR do `main` ze zmianami w `SauceDemo.UiTests/**` lub `scripts/*.js`, ręcznie | .NET 10 + Node 22 → build Release → Chromium → `dotnet test` bez okien → podsumowanie → raport HTML → artefakty `test-artifacts-cs` |
+| `ui-tests-ts.yml` (TS) | push / PR do `main` ze zmianami w `SauceDemo.PlaywrightTs/**` lub `scripts/test-summary.js`, ręcznie | Node 22 (cache npm) → `npm ci` → typecheck → lint → Chromium → `npx playwright test` (`CI=true`) → podsumowanie → artefakty `playwright-report-ts` |
 
 Zachowanie w CI:
 - **bez okien:** C# przez parametry `Playwright.LaunchOptions.Headless=true SlowMo=0` (`.runsettings` zostaje bez zmian
@@ -80,6 +80,20 @@ Zachowanie w CI:
 - testy wydajnościowe (`[Explicit]`) i znany błąd (`[Ignore]`) nie są uruchamiane;
 - nowy push na tę samą gałąź anuluje trwający przebieg (`concurrency`);
 - każdy przebieg dostaje świeżą maszynę wirtualną; artefakty są przechowywane 90 dni (domyślnie).
+
+## Podsumowanie przebiegu
+
+Krok **Test summary** w obu workflowach uruchamia `scripts/test-summary.js` (sam Node.js), także gdy testy nie przeszły.
+Na stronie przebiegu widać:
+
+- tabelę z liczbą testów (Passed / Failed / pominięte / Total);
+- **Failed tests**: nazwy testów, które nie przeszły, z początkiem komunikatu błędu;
+- **Flaky tests** (tylko TS): testy, które przeszły dopiero po ponowieniu. Przebieg jest wtedy zielony,
+  ale test jest niestabilny i warto znaleźć przyczynę. C# nie ma ponowień, więc tam każda porażka jest w „Failed tests”;
+- **Errors outside tests** (tylko TS): błędy spoza testów, np. wyjątek przy wczytywaniu pliku z testami.
+
+Gdy testy w ogóle nie wystartowały (np. błąd kompilacji), podsumowanie pokazuje „No results”.
+`ci-local.ps1` zapisuje to samo w `ci-output/<data-godzina>/summary.md`.
 
 ## Raporty z testów
 
