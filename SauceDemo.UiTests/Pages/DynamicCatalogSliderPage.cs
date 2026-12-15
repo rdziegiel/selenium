@@ -35,5 +35,16 @@ public sealed class DynamicCatalogSliderPage(IPage page) : BasePage(page)
     public async Task<string> GetDotProductNameAsync(int index) =>
         (await Dot(index).GetAttributeAsync("aria-label"))!.Replace("Show ", "");
 
+    /// <summary>
+    /// Zatrzymuje samoczynne przewijanie (zegar strony). Karuzela przewija się co 2 s niezależnie od kliknięć,
+    /// więc bez tego wybrany produkt może zniknąć po ułamku sekundy, zanim asercja go zobaczy.
+    /// Wymaga Page.Clock.InstallAsync() przed otwarciem karuzeli.
+    /// </summary>
+    public async Task PauseAutoplayAsync()
+    {
+        var now = await Page.EvaluateAsync<long>("() => Date.now()");
+        await Page.Clock.PauseAtAsync(DateTimeOffset.FromUnixTimeMilliseconds(now + 1_000).UtcDateTime);
+    }
+
     public Task ShowProductAsync(int index) => Dot(index).ClickAsync();
 }

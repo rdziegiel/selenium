@@ -161,7 +161,7 @@ Wszystkie strony dziedziczą po `BasePage(IPage page)`:
 | `CheckoutCompletePage` | `/checkout-complete.html` | `Header` (nagłówek „Thank you…”), `GeneratePdfOrderButton` | `BackToProductsAsync()` → `InventoryPage`; `GeneratePdfOrderAsync()` → `IDownload` |
 | `DynamicCatalogLazyLoadPage` | `/dynamic-catalog-lazy-load.html` | `LoadedProductNames`, `ProductName(i)`, `Placeholders` | `ScrollToPlaceholdersAsync()` (wyzwala doładowanie) |
 | `DynamicCatalogSpinnerPage` | `/dynamic-catalog-spinner.html` | `ProductNames` | – |
-| `DynamicCatalogSliderPage` | `/dynamic-catalog-slider.html` | `CurrentProductName`, `Dots`, `Dot(i)`, `ActiveDot` | `ShowProductAsync(i)`, `GetActiveIndexAsync()`, `GetDotProductNameAsync(i)` |
+| `DynamicCatalogSliderPage` | `/dynamic-catalog-slider.html` | `CurrentProductName`, `Dots`, `Dot(i)`, `ActiveDot` | `PauseAutoplayAsync()`, `ShowProductAsync(i)`, `GetActiveIndexAsync()`, `GetDotProductNameAsync(i)` |
 | `HeaderComponent` | – | `CartLink`, `CartBadge`, `Menu` | `OpenCartAsync()` → `CartPage`; `LogoutAsync()` → `LoginPage` |
 | `SideMenuComponent` | – | `OpenButton`, `CloseButton`, `Panel`, linki: `AllItems`, `DynamicCatalog` (+ `LazyLoad`, `Spinner`, `Slider`), `About`, `Logout`, `ResetAppState` | `OpenAsync()`, `CloseAsync()`, `IsOpenAsync()`, `GoToAllItemsAsync()`, `ToggleDynamicCatalogAsync()`, `Open…CatalogAsync()`, `ClickAboutAsync()`, `LogoutAsync()`, `ResetAppStateAsync()`; akcje same otwierają menu |
 | `FooterComponent` | – | `XLink`, `FacebookLink`, `LinkedInLink`, `SocialLink(dataTest)` | – |

@@ -33,14 +33,18 @@ test.describe('Dynamic catalog', { tag: '@buttons' }, () => {
   });
 
   for (const index of allProductNames.keys()) {
-    test(`slider dot shows the selected product: ${index}`, async ({ inventoryPage }) => {
+    test(`slider dot shows the selected product: ${index}`, async ({ page, inventoryPage }) => {
+      await page.clock.install();
       const slider = await inventoryPage.header.menu.openSliderCatalog();
       await expect(slider.activeDot).toHaveCount(1);
+      await slider.pauseAutoplay();
 
-      // Karuzela przewija się sama. Jeśli wybrany slajd już jest aktywny, najpierw przechodzimy
-      // na odległy, żeby kliknięcie naprawdę coś zmieniało.
+      // Jeśli wybrany slajd już jest aktywny, najpierw przechodzimy na odległy,
+      // żeby kliknięcie naprawdę coś zmieniało.
       if ((await slider.getActiveIndex()) === index) {
-        await slider.showProduct((index + 3) % allProductNames.length);
+        const other = (index + 3) % allProductNames.length;
+        await slider.showProduct(other);
+        await expect(slider.dot(other)).toHaveAttribute('aria-current', 'true');
       }
       const expectedName = await slider.getDotProductName(index);
 

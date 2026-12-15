@@ -31,6 +31,16 @@ export class DynamicCatalogSliderPage extends BasePage {
     return label.replace('Show ', '');
   }
 
+  /**
+   * Zatrzymuje samoczynne przewijanie (zegar strony). Karuzela przewija się co 2 s niezależnie od kliknięć,
+   * więc bez tego wybrany produkt może zniknąć po ułamku sekundy, zanim asercja go zobaczy.
+   * Wymaga page.clock.install() przed otwarciem karuzeli.
+   */
+  async pauseAutoplay(): Promise<void> {
+    const now = await this.page.evaluate(() => Date.now());
+    await this.page.clock.pauseAt(now + 1_000);
+  }
+
   async showProduct(index: number): Promise<void> {
     await this.dot(index).click();
   }

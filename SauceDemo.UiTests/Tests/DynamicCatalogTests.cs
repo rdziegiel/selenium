@@ -55,14 +55,18 @@ public class DynamicCatalogTests : AuthenticatedTest
     [TestCase(5)]
     public async Task SliderDot_ShowsSelectedProduct(int index)
     {
+        await Page.Clock.InstallAsync();
         var slider = await Menu.OpenSliderCatalogAsync();
         await Expect(slider.ActiveDot).ToHaveCountAsync(1);
+        await slider.PauseAutoplayAsync();
 
-        // Karuzela przewija się sama. Jeśli wybrany slajd już jest aktywny, najpierw przechodzimy
-        // na odległy, żeby kliknięcie naprawdę coś zmieniało.
+        // Jeśli wybrany slajd już jest aktywny, najpierw przechodzimy na odległy,
+        // żeby kliknięcie naprawdę coś zmieniało.
         if (await slider.GetActiveIndexAsync() == index)
         {
-            await slider.ShowProductAsync((index + 3) % ProductNames.All.Length);
+            var other = (index + 3) % ProductNames.All.Length;
+            await slider.ShowProductAsync(other);
+            await Expect(slider.Dot(other)).ToHaveAttributeAsync("aria-current", "true");
         }
         var expectedName = await slider.GetDotProductNameAsync(index);
 

@@ -137,7 +137,7 @@ Odpowiedniki NUnit:
 | `CheckoutCompletePage` | `/checkout-complete.html` | `header`, `generatePdfOrderButton` | `generatePdfOrder()` → `Download`; `backToProducts()` → `InventoryPage` |
 | `DynamicCatalogLazyLoadPage` | `/dynamic-catalog-lazy-load.html` | `loadedProductNames`, `placeholders`, `productName(index)` | `scrollToPlaceholders()` |
 | `DynamicCatalogSpinnerPage` | `/dynamic-catalog-spinner.html` | `productNames` | – |
-| `DynamicCatalogSliderPage` | `/dynamic-catalog-slider.html` | `currentProductName`, `dots`, `activeDot`, `dot(index)` | `showProduct(index)`, `getActiveIndex()`, `getDotProductName(index)` |
+| `DynamicCatalogSliderPage` | `/dynamic-catalog-slider.html` | `currentProductName`, `dots`, `activeDot`, `dot(index)` | `pauseAutoplay()`, `showProduct(index)`, `getActiveIndex()`, `getDotProductName(index)` |
 | `HeaderComponent` | – | `cartLink`, `cartBadge`, `menu` | `openCart()` → `CartPage`; `logout()` → `LoginPage` |
 | `SideMenuComponent` | – | `panel`, `openButton`, `closeButton`, linki menu (`allItemsLink`, `aboutLink`, ...) | `open()` (czeka na ustabilizowane menu, zob. [znane-problemy.md](znane-problemy.md)), `close()`, `goToAllItems()`, `toggleDynamicCatalog()`, `openLazyLoadCatalog()`, `openSpinnerCatalog()`, `openSliderCatalog()`, `clickAbout()`, `resetAppState()`, `logout()` |
 | `FooterComponent` | – | `socialLink(testId)` | – |
