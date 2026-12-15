@@ -1,6 +1,6 @@
 # Katalog scenariuszy testowych
 
-72 testy, te same w obu wersjach. Pierwsza kolumna to obszar: kategoria NUnit w C# i `test.describe` w TS.
+90 testów, te same w obu wersjach. Pierwsza kolumna to obszar: kategoria NUnit w C# i `test.describe` w TS.
 Testy oznaczone ★ to **smoke** (C#: `Category=smoke`, TS: `@smoke`).
 
 Sesja: **zalogowany** oznacza start z zapisaną sesją na `/inventory.html`; **brak** oznacza start z pustym stanem na `/`.
@@ -12,7 +12,8 @@ Sesja: **zalogowany** oznacza start z zapisaną sesją na `/inventory.html`; **b
 | ★ | `ValidUser_CanLogIn` | `valid user can log in` | logowanie jako `standard_user` | strona produktów, nagłówek „Products” |
 | | `InvalidLogin_ShowsError` ×4 | `invalid login shows error: "<user>" / "<hasło>"` ×4 | logowanie z błędnymi danymi (tabela niżej) | komunikat błędu |
 | | `Logout_ReturnsToLoginPage` | `logout returns to the login page` | logowanie → menu → Logout | strona logowania, widoczny przycisk Login |
-| | `Inventory_WithoutLogin_RedirectsToLoginPage` | `inventory without login redirects to the login page` | wejście na `/inventory.html` bez sesji | przekierowanie na `/`, błąd zawiera „when you are logged in” |
+| | `Page_WithoutLogin_RedirectsToLoginPage` ×9 | `page without login redirects to the login page: <adres>` ×9 | wejście bez sesji na listę, szczegóły, koszyk, 3 strony checkoutu i 3 strony Dynamic Catalog | przekierowanie na `/`, błąd „You can only access '<adres>' when you are logged in” |
+| | `GoingBack_AfterLogout_DoesNotRestoreAccess` | `going back after logout does not restore access` | logowanie → Logout → „wstecz” w przeglądarce | strona logowania z błędem, brak produktów |
 
 Przypadki niepoprawnego logowania:
 
@@ -41,6 +42,11 @@ Test nie zależy więc od zmian asortymentu, tylko od poprawności sortowania.
 | ★ | `AddedProducts_AreVisibleInCart` | `added products are visible in the cart` | dodaj Backpack i Bike Light → koszyk | 2 pozycje, obie widoczne |
 | | `CartBadge_ReflectsAddingAndRemovingProducts` | `cart badge reflects adding and removing products` | dodaj Backpack, dodaj Bolt T-Shirt, usuń oba | licznik 1 → 2 → 1 → ukryty |
 | | `RemovingProductInCart_UpdatesList` | `removing a product in the cart updates the list` | dodaj 2 produkty → koszyk → usuń Backpack | 1 pozycja, brak Backpack |
+| | `CartBadgeAndButtons_SurvivePageReload` | `cart badge and buttons survive a page reload` | dodaj Backpack → odśwież listę | licznik `1`, widoczny Remove |
+| | `CartContents_SurvivePageReload` | `cart contents survive a page reload` | dodaj 2 produkty → koszyk → odśwież | te same 2 pozycje |
+| | `CartContents_SurviveLoggingOutAndBackIn` | `cart contents survive logging out and back in` | dodaj Backpack → Logout → logowanie | licznik `1`, Backpack w koszyku |
+| | `ProductAddedInInventory_CanBeRemovedInDetails` | `product added in the inventory can be removed in details` | dodaj Backpack na liście → szczegóły | widoczny Remove, ukryty Add to cart |
+| | `ProductRemovedInDetails_CanBeAddedAgainInInventory` | `product removed in details can be added again in the inventory` | dodaj na liście → Remove w szczegółach → powrót | widoczny Add to cart, licznik ukryty |
 | | `ContinueShopping_ReturnsToInventory` | `continue shopping returns to the inventory` | koszyk → Continue Shopping | strona produktów |
 
 ## Checkout (`CheckoutTests.cs` / `checkout.spec.ts`), sesja: zalogowany
@@ -48,6 +54,8 @@ Test nie zależy więc od zmian asortymentu, tylko od poprawności sortowania.
 | | C# | TS | Kroki | Oczekiwany wynik |
 |---|---|---|---|---|
 | ★ | `User_CanCompleteCheckout` | `user can complete checkout` | Backpack → koszyk → Checkout → dane Jan/Kowalski/30-001 → Finish | podsumowanie: pozycja Backpack, subtotal `$29.99`, podatek `$2.40`, total `$32.39`; „Thank you for your order!” |
+| | `Totals_MatchProductsInCart` ×3 | `totals match the products in the cart: <koszyk>` ×3 | zakup 1, 3 i wszystkich 6 produktów | suma cen z listy, podatek 8% zaokrąglony do centa, total = suma + podatek |
+| | `Totals_ExcludeProductRemovedFromCart` | `totals exclude a product removed from the cart` | dodaj Backpack i Bike Light → usuń Backpack w koszyku → Checkout | pozycja i kwoty tylko dla Bike Light |
 | | `IncompleteForm_ShowsValidationError` ×3 | `incomplete form shows validation error: <błąd>` ×3 | formularz z jednym pustym polem → Continue | komunikat walidacji (tabela niżej) |
 
 | Imię | Nazwisko | Kod | Błąd zawiera |
@@ -111,13 +119,13 @@ albo `npx playwright test --grep @buttons`
 
 | Obszar | C# | TS | Smoke |
 |---|---|---|---|
-| Login | 7 | 7 | 1 |
+| Login | 16 | 16 | 1 |
 | Inventory | 5 | 5 | 1 |
-| Cart | 4 | 4 | 1 |
-| Checkout | 4 | 4 | 1 |
+| Cart | 9 | 9 | 1 |
+| Checkout | 8 | 8 | 1 |
 | Product details | 7 | 7 | 1 |
 | Przyciski (`buttons`) | 45 (1 pominięty) | 45 (1 pominięty) | 2 |
-| **Razem** | **72** | **72** | **7** |
+| **Razem** | **90** | **90** | **7** |
 
 W TS dochodzi jeszcze krok `log in once and save the session` z projektu `setup`.
 W C# ten sam krok to `GlobalSetup`, który nie liczy się jako test.

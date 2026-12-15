@@ -7,7 +7,7 @@ Repozytorium zawiera dwie równoważne wersje tych samych testów:
 | `SauceDemo.UiTests` | Playwright + C# + NUnit (.NET 10) | ten plik, niżej |
 | `SauceDemo.PlaywrightTs` | Playwright + TypeScript (`@playwright/test`) | `SauceDemo.PlaywrightTs/README.md` |
 
-Obie wersje mają te same strony (Page Object), te same 72 scenariusze (logowanie, produkty, koszyk, checkout, menu, stopka),
+Obie wersje mają te same strony (Page Object), te same 90 scenariuszy (logowanie, produkty, koszyk, checkout, menu, stopka),
 jednorazowe logowanie z zapisem sesji oraz zrzut ekranu i trace przy porażce.
 W VS Code zadania wersji TypeScript mają prefiks `ts:`.
 

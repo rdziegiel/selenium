@@ -62,12 +62,35 @@ public class LoginTests : BaseTest
         await Expect(loginPage.LoginButton).ToBeVisibleAsync();
     }
 
-    [Test]
-    public async Task Inventory_WithoutLogin_RedirectsToLoginPage()
+    [TestCase("/inventory.html")]
+    [TestCase("/inventory-item.html")]
+    [TestCase("/cart.html")]
+    [TestCase("/checkout-step-one.html")]
+    [TestCase("/checkout-step-two.html")]
+    [TestCase("/checkout-complete.html")]
+    [TestCase("/dynamic-catalog-lazy-load.html")]
+    [TestCase("/dynamic-catalog-spinner.html")]
+    [TestCase("/dynamic-catalog-slider.html")]
+    public async Task Page_WithoutLogin_RedirectsToLoginPage(string path)
     {
-        await Page.GotoAsync("/inventory.html");
+        await Page.GotoAsync(path);
 
         await _loginPage.ExpectLoadedAsync();
-        await Expect(_loginPage.ErrorMessage).ToContainTextAsync("when you are logged in");
+        await Expect(_loginPage.ErrorMessage)
+            .ToContainTextAsync($"You can only access '{path}' when you are logged in");
+    }
+
+    [Test]
+    public async Task GoingBack_AfterLogout_DoesNotRestoreAccess()
+    {
+        var inventory = await _loginPage.LoginAsAsync(Users.Standard);
+        var loginPage = await inventory.Header.LogoutAsync();
+
+        await Page.GoBackAsync();
+
+        await Expect(loginPage.ErrorMessage)
+            .ToContainTextAsync("You can only access '/inventory.html' when you are logged in");
+        await loginPage.ExpectLoadedAsync();
+        await Expect(inventory.Items).ToHaveCountAsync(0);
     }
 }

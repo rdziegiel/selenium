@@ -20,6 +20,23 @@ public class CheckoutTests : AuthenticatedTest
         return await cart.CheckoutAsync();
     }
 
+    /// <summary>Suma cen produktów odczytanych z listy produktów.</summary>
+    private async Task<decimal> GetSubtotalAsync(params string[] productNames)
+    {
+        var selected = (await Inventory.GetProductsAsync()).Where(p => productNames.Contains(p.Name)).ToList();
+        Assert.That(selected, Has.Count.EqualTo(productNames.Length));
+        return selected.Sum(p => p.Price);
+    }
+
+    /// <summary>Podatek wynosi 8% sumy, zaokrąglony do centa.</summary>
+    private async Task ExpectTotalsAsync(CheckoutOverviewPage overview, decimal subtotal)
+    {
+        var tax = Math.Round(subtotal * 0.08m, 2, MidpointRounding.AwayFromZero);
+        await Expect(overview.Subtotal).ToHaveTextAsync($"Item total: {subtotal.ToPriceText()}");
+        await Expect(overview.Tax).ToHaveTextAsync($"Tax: {tax.ToPriceText()}");
+        await Expect(overview.Total).ToHaveTextAsync($"Total: {(subtotal + tax).ToPriceText()}");
+    }
+
     [Test, Category("smoke")]
     public async Task User_CanCompleteCheckout()
     {
@@ -35,6 +52,49 @@ public class CheckoutTests : AuthenticatedTest
         var complete = await overview.FinishAsync();
 
         await Expect(complete.Header).ToHaveTextAsync("Thank you for your order!");
+    }
+
+    private static IEnumerable<TestCaseData> Carts()
+    {
+        yield return new TestCaseData(arg: new[] { ProductNames.BikeLight })
+            .SetArgDisplayNames("one product");
+        yield return new TestCaseData(arg: new[] { ProductNames.BikeLight, ProductNames.BoltTShirt, ProductNames.Onesie })
+            .SetArgDisplayNames("three products");
+        yield return new TestCaseData(arg: ProductNames.All)
+            .SetArgDisplayNames("all products");
+    }
+
+    [TestCaseSource(nameof(Carts))]
+    public async Task Totals_MatchProductsInCart(string[] productNames)
+    {
+        var subtotal = await GetSubtotalAsync(productNames);
+        foreach (var productName in productNames)
+        {
+            await Inventory.AddToCartAsync(productName);
+        }
+        var cart = await Inventory.Header.OpenCartAsync();
+        var information = await cart.CheckoutAsync();
+
+        var overview = await information.ContinueAsync(CheckoutInfo.Valid);
+
+        await Expect(overview.ItemNames).ToHaveTextAsync(productNames);
+        await ExpectTotalsAsync(overview, subtotal);
+    }
+
+    [Test]
+    public async Task Totals_ExcludeProductRemovedFromCart()
+    {
+        var subtotal = await GetSubtotalAsync(ProductNames.BikeLight);
+        await Inventory.AddToCartAsync(ProductNames.Backpack);
+        await Inventory.AddToCartAsync(ProductNames.BikeLight);
+        var cart = await Inventory.Header.OpenCartAsync();
+        await cart.RemoveAsync(ProductNames.Backpack);
+        var information = await cart.CheckoutAsync();
+
+        var overview = await information.ContinueAsync(CheckoutInfo.Valid);
+
+        await Expect(overview.ItemNames).ToHaveTextAsync(new[] { ProductNames.BikeLight });
+        await ExpectTotalsAsync(overview, subtotal);
     }
 
     [TestCase("", "Kowalski", "30-001", "First Name is required")]

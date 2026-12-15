@@ -1,13 +1,30 @@
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../src/fixtures/test';
 import { validCheckoutInfo } from '../src/models/checkoutInfo';
-import { productNames } from '../src/models/product';
+import { toPriceText } from '../src/helpers/strings';
+import { allProductNames, productNames } from '../src/models/product';
+import type { CheckoutOverviewPage } from '../src/pages/CheckoutOverviewPage';
 import type { InventoryPage } from '../src/pages/InventoryPage';
 
 async function goToCheckoutInformation(inventoryPage: InventoryPage, productName: string) {
   await inventoryPage.addToCart(productName);
   const cart = await inventoryPage.header.openCart();
   return cart.checkout();
+}
+
+/** Suma cen produktów (z listy produktów) w centach, żeby uniknąć błędów zaokrągleń liczb zmiennoprzecinkowych. */
+async function getSubtotalInCents(inventoryPage: InventoryPage, names: string[]): Promise<number> {
+  const selected = (await inventoryPage.getProducts()).filter((p) => names.includes(p.name));
+  expect(selected).toHaveLength(names.length);
+  return selected.reduce((sum, p) => sum + Math.round(p.price * 100), 0);
+}
+
+/** Podatek wynosi 8% sumy, zaokrąglony do centa. */
+async function expectTotals(overview: CheckoutOverviewPage, subtotalInCents: number): Promise<void> {
+  const taxInCents = Math.round((subtotalInCents * 8) / 100);
+  await expect(overview.subtotal).toHaveText(`Item total: ${toPriceText(subtotalInCents / 100)}`);
+  await expect(overview.tax).toHaveText(`Tax: ${toPriceText(taxInCents / 100)}`);
+  await expect(overview.total).toHaveText(`Total: ${toPriceText((subtotalInCents + taxInCents) / 100)}`);
 }
 
 test.describe('Checkout', () => {
@@ -28,6 +45,42 @@ test.describe('Checkout', () => {
     const complete = await overview.finish();
 
     await expect(complete.header).toHaveText('Thank you for your order!');
+  });
+
+  const carts = [
+    { description: 'one product', names: [productNames.bikeLight] },
+    { description: 'three products', names: [productNames.bikeLight, productNames.boltTShirt, productNames.onesie] },
+    { description: 'all products', names: allProductNames },
+  ];
+
+  for (const { description, names } of carts) {
+    test(`totals match the products in the cart: ${description}`, async ({ inventoryPage }) => {
+      const subtotalInCents = await getSubtotalInCents(inventoryPage, names);
+      for (const name of names) {
+        await inventoryPage.addToCart(name);
+      }
+      const cart = await inventoryPage.header.openCart();
+      const information = await cart.checkout();
+
+      const overview = await information.continueWith(validCheckoutInfo);
+
+      await expect(overview.itemNames).toHaveText(names);
+      await expectTotals(overview, subtotalInCents);
+    });
+  }
+
+  test('totals exclude a product removed from the cart', async ({ inventoryPage }) => {
+    const subtotalInCents = await getSubtotalInCents(inventoryPage, [productNames.bikeLight]);
+    await inventoryPage.addToCart(productNames.backpack);
+    await inventoryPage.addToCart(productNames.bikeLight);
+    const cart = await inventoryPage.header.openCart();
+    await cart.remove(productNames.backpack);
+    const information = await cart.checkout();
+
+    const overview = await information.continueWith(validCheckoutInfo);
+
+    await expect(overview.itemNames).toHaveText([productNames.bikeLight]);
+    await expectTotals(overview, subtotalInCents);
   });
 
   const incompleteForms = [

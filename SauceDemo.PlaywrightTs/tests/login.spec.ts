@@ -47,10 +47,35 @@ test.describe('Login', () => {
     await expect(login.loginButton).toBeVisible();
   });
 
-  test('inventory without login redirects to the login page', async ({ page, loginPage }) => {
-    await page.goto('/inventory.html');
+  const protectedPages = [
+    '/inventory.html',
+    '/inventory-item.html',
+    '/cart.html',
+    '/checkout-step-one.html',
+    '/checkout-step-two.html',
+    '/checkout-complete.html',
+    '/dynamic-catalog-lazy-load.html',
+    '/dynamic-catalog-spinner.html',
+    '/dynamic-catalog-slider.html',
+  ];
 
-    await loginPage.expectLoaded();
-    await expect(loginPage.errorMessage).toContainText('when you are logged in');
+  for (const path of protectedPages) {
+    test(`page without login redirects to the login page: ${path}`, async ({ page, loginPage }) => {
+      await page.goto(path);
+
+      await loginPage.expectLoaded();
+      await expect(loginPage.errorMessage).toContainText(`You can only access '${path}' when you are logged in`);
+    });
+  }
+
+  test('going back after logout does not restore access', async ({ page, loginPage }) => {
+    const inventory = await loginPage.loginAs(users.standard);
+    const login = await inventory.header.logout();
+
+    await page.goBack();
+
+    await expect(login.errorMessage).toContainText("You can only access '/inventory.html' when you are logged in");
+    await login.expectLoaded();
+    await expect(inventory.items).toHaveCount(0);
   });
 });
