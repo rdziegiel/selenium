@@ -26,14 +26,19 @@ SauceDemo.PlaywrightTs/
 │   ├── login.spec.ts
 │   ├── inventory.spec.ts
 │   ├── cart.spec.ts
-│   └── checkout.spec.ts
+│   ├── checkout.spec.ts
+│   ├── product-details.spec.ts
+│   ├── product-buttons.spec.ts
+│   ├── side-menu.spec.ts
+│   ├── dynamic-catalog.spec.ts
+│   └── footer.spec.ts
 └── src/
     ├── fixtures/test.ts     własny `test` z fixture'ami i hookami przed/po teście
     ├── config/paths.ts      ścieżka do pliku sesji (.auth/standard_user.json)
     ├── pages/               Page Objecty
-    ├── components/          HeaderComponent
+    ├── components/          HeaderComponent, SideMenuComponent, FooterComponent
     ├── models/              user, product, checkoutInfo, sortOption
-    └── helpers/strings.ts   toSlug, toPrice, toPriceText
+    └── helpers/             strings.ts (toSlug, toPrice, toPriceText), network.ts (stubExternalSite)
 ```
 
 ## Konfiguracja (`playwright.config.ts`)
@@ -107,6 +112,7 @@ Odpowiedniki NUnit:
 | `[SetUp]` w `AuthenticatedTest` / klasie testowej | `test.beforeEach` w `test.describe` |
 | `[TestCase(...)]` | pętla `for` nad tablicą danych, generująca `test(...)` |
 | `[Category("smoke")]` | `{ tag: '@smoke' }` |
+| `[Ignore(..., Until = "2027-03-31")]` | `test.skip(Date.now() < Date.parse('2027-03-31'), '...')` |
 | dziedziczenie po `BaseTest` zamiast `AuthenticatedTest` | `test.use({ storageState: { cookies: [], origins: [] } })` |
 
 ## API Page Objectów
@@ -117,18 +123,24 @@ Odpowiedniki NUnit:
 |---|---|
 | `abstract relativeUrl: string` | adres względny |
 | `open()` | `page.goto(relativeUrl)` + `expectLoaded()` |
-| `expectLoaded()` | czeka, aż URL kończy się na `relativeUrl` |
+| `expectLoaded()` | czeka, aż URL kończy się na `relativeUrl` (dopuszcza parametry zapytania) |
 | `protected testId(id)` | `page.getByTestId(id)` |
 
 | Klasa | `relativeUrl` | Lokatory | Akcje |
 |---|---|---|---|
-| `LoginPage` | `/` | `usernameInput`, `passwordInput`, `loginButton`, `errorMessage` | `login(username, password)`; `loginAs(user)` → `InventoryPage` |
-| `InventoryPage` | `/inventory.html` | `header`, `title`, `items`, `itemNames`, `itemPrices` | `addToCart(name)`, `removeFromCart(name)`, `sortBy(option)`, `getProducts()` → `Product[]` |
-| `CartPage` | `/cart.html` | `header`, `items`, `itemNames`, `item(name)` | `remove(name)`; `checkout()` → `CheckoutInformationPage`; `continueShopping()` → `InventoryPage` |
-| `CheckoutInformationPage` | `/checkout-step-one.html` | `errorMessage` | `fill(info)`, `submit()` (bez czekania na przejście); `continueWith(info)` → `CheckoutOverviewPage` |
-| `CheckoutOverviewPage` | `/checkout-step-two.html` | `itemNames`, `subtotal`, `tax`, `total` | `finish()` → `CheckoutCompletePage` |
-| `CheckoutCompletePage` | `/checkout-complete.html` | `header` | `backToProducts()` → `InventoryPage` |
-| `HeaderComponent` | – | `cartLink`, `cartBadge`, `menuButton`, `menuPanel` | `openCart()` → `CartPage`; `openMenu()` (czeka na ustabilizowane menu, zob. [znane-problemy.md](znane-problemy.md)); `logout()` → `LoginPage` |
+| `LoginPage` | `/` | `usernameInput`, `passwordInput`, `loginButton`, `errorMessage`, `errorCloseButton` | `login(username, password)`; `closeError()`; `loginAs(user)` → `InventoryPage` |
+| `InventoryPage` | `/inventory.html` | `header`, `footer`, `title`, `items`, `itemNames`, `itemPrices`, `item(name)`, `addToCartButton(name)`, `removeButton(name)` | `addToCart(name)`, `removeFromCart(name)`, `sortBy(option)`, `getProducts()` → `Product[]`; `openProduct(name)`, `openProductByImage(name)` → `ProductDetailsPage` |
+| `ProductDetailsPage` | `/inventory-item.html` | `header`, `name`, `description`, `price`, `addToCartButton`, `removeButton` | `addToCart()`, `removeFromCart()`; `backToProducts()` → `InventoryPage` |
+| `CartPage` | `/cart.html` | `header`, `items`, `itemNames`, `item(name)` | `remove(name)`; `openProduct(name)` → `ProductDetailsPage`; `checkout()` → `CheckoutInformationPage`; `continueShopping()` → `InventoryPage` |
+| `CheckoutInformationPage` | `/checkout-step-one.html` | `errorMessage`, `errorCloseButton` | `fill(info)`, `submit()` (bez czekania na przejście); `closeError()`; `cancel()` → `CartPage`; `continueWith(info)` → `CheckoutOverviewPage` |
+| `CheckoutOverviewPage` | `/checkout-step-two.html` | `itemNames`, `subtotal`, `tax`, `total` | `finish()` → `CheckoutCompletePage`; `cancel()` → `InventoryPage` |
+| `CheckoutCompletePage` | `/checkout-complete.html` | `header`, `generatePdfOrderButton` | `generatePdfOrder()` → `Download`; `backToProducts()` → `InventoryPage` |
+| `DynamicCatalogLazyLoadPage` | `/dynamic-catalog-lazy-load.html` | `loadedProductNames`, `placeholders`, `productName(index)` | `scrollToPlaceholders()` |
+| `DynamicCatalogSpinnerPage` | `/dynamic-catalog-spinner.html` | `productNames` | – |
+| `DynamicCatalogSliderPage` | `/dynamic-catalog-slider.html` | `currentProductName`, `dots`, `activeDot`, `dot(index)` | `showProduct(index)`, `getActiveIndex()`, `getDotProductName(index)` |
+| `HeaderComponent` | – | `cartLink`, `cartBadge`, `menu` | `openCart()` → `CartPage`; `logout()` → `LoginPage` |
+| `SideMenuComponent` | – | `panel`, `openButton`, `closeButton`, linki menu (`allItemsLink`, `aboutLink`, ...) | `open()` (czeka na ustabilizowane menu, zob. [znane-problemy.md](znane-problemy.md)), `close()`, `goToAllItems()`, `toggleDynamicCatalog()`, `openLazyLoadCatalog()`, `openSpinnerCatalog()`, `openSliderCatalog()`, `clickAbout()`, `resetAppState()`, `logout()` |
+| `FooterComponent` | – | `socialLink(testId)` | – |
 
 Wszystkie akcje są asynchroniczne (`Promise`). Lokatory są polami lub getterami i nie wymagają `await`.
 
@@ -137,10 +149,11 @@ Wszystkie akcje są asynchroniczne (`Promise`). Lokatory są polami lub getteram
 | Eksport | Zawartość |
 |---|---|
 | `User`, `users` | `standard`, `lockedOut`, `problem` (hasło `secret_sauce`) |
-| `Product`, `productNames` | `backpack`, `bikeLight`, `boltTShirt` |
+| `Product`, `productNames` | `backpack`, `bikeLight`, `boltTShirt`, `fleeceJacket`, `onesie`, `redTShirt`; `allProductNames` to lista wszystkich |
 | `CheckoutInfo`, `validCheckoutInfo` | Jan / Kowalski / 30-001 |
 | `SortOption` (obiekt + typ) | `NameAscending: 'az'`, `NameDescending: 'za'`, `PriceAscending: 'lohi'`, `PriceDescending: 'hilo'` |
 | `toSlug`, `toPrice`, `toPriceText` | jak w C#: slug do `data-test`, `"$29.99"` ↔ `29.99` |
+| `stubExternalSite(context, url)` | podstawia atrapę pod zewnętrzne adresy (odpowiednik `BaseTest.StubExternalSiteAsync`) |
 
 ## Uruchamianie
 
@@ -180,10 +193,10 @@ Do uruchamiania pojedynczych testów z edytora zalecane jest rozszerzenie *Playw
 import { BasePage } from './BasePage';
 import { InventoryPage } from './InventoryPage';
 
-export class ProductDetailsPage extends BasePage {
-  readonly relativeUrl = '/inventory-item.html';
+export class ExamplePage extends BasePage {
+  readonly relativeUrl = '/example.html';
 
-  readonly name = this.testId('inventory-item-name');
+  readonly name = this.testId('example-name');
 
   async back(): Promise<InventoryPage> {
     await this.testId('back-to-products').click();
@@ -201,12 +214,12 @@ Jeśli strona ma być dostępna jako fixture, dodaj ją do typu `Pages` i do `ba
 ```ts
 import { test, expect } from '../src/fixtures/test';
 
-test.describe('Product details', () => {
+test.describe('Example', () => {
   test.beforeEach(async ({ inventoryPage }) => {
     await inventoryPage.open();
   });
 
-  test('opens product details', { tag: '@smoke' }, async ({ inventoryPage }) => {
+  test('shows example', { tag: '@smoke' }, async ({ inventoryPage }) => {
     // ...
   });
 });

@@ -30,6 +30,15 @@ test.describe('Login', () => {
     });
   }
 
+  test('error close button hides the error', { tag: '@buttons' }, async ({ loginPage }) => {
+    await loginPage.login('', '');
+    await expect(loginPage.errorMessage).toBeVisible();
+
+    await loginPage.closeError();
+
+    await expect(loginPage.errorMessage).toBeHidden();
+  });
+
   test('logout returns to the login page', async ({ loginPage }) => {
     const inventory = await loginPage.loginAs(users.standard);
 
@@ -44,6 +53,4 @@ test.describe('Login', () => {
     await loginPage.expectLoaded();
     await expect(loginPage.errorMessage).toContainText('when you are logged in');
   });
-
-
 });

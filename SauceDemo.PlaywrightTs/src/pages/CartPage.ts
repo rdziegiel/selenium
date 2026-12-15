@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
 import { CheckoutInformationPage } from './CheckoutInformationPage';
 import { InventoryPage } from './InventoryPage';
+import { ProductDetailsPage } from './ProductDetailsPage';
 import { HeaderComponent } from '../components/HeaderComponent';
 import { toSlug } from '../helpers/strings';
 
@@ -14,6 +15,14 @@ export class CartPage extends BasePage {
 
   item(productName: string): Locator {
     return this.items.filter({ hasText: productName });
+  }
+
+  /** Klika nazwę produktu w koszyku i zwraca stronę jego szczegółów. */
+  async openProduct(productName: string): Promise<ProductDetailsPage> {
+    await this.itemNames.getByText(productName, { exact: true }).click();
+    const details = new ProductDetailsPage(this.page);
+    await details.expectLoaded();
+    return details;
   }
 
   async remove(productName: string): Promise<void> {

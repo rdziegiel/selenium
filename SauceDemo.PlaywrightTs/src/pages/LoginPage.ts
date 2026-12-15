@@ -9,6 +9,12 @@ export class LoginPage extends BasePage {
   readonly passwordInput = this.testId('password');
   readonly loginButton = this.testId('login-button');
   readonly errorMessage = this.testId('error');
+  readonly errorCloseButton = this.testId('error-button');
+
+  /** Zamyka komunikat błędu przyciskiem X. */
+  async closeError(): Promise<void> {
+    await this.errorCloseButton.click();
+  }
 
   async login(username: string, password: string): Promise<void> {
     await this.usernameInput.fill(username);

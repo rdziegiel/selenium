@@ -48,7 +48,7 @@ Zrzut ekranu i trace powstają dla testów, które się nie powiodły. Ślad otw
 | `tests/*.spec.ts` | `Tests/` | scenariusze testowe |
 | `tests/auth.setup.ts` | `GlobalSetup.cs` | jednorazowe logowanie, zapis sesji |
 | `src/pages/` | `Pages/` | Page Objecty: lokatory i akcje, bez asercji |
-| `src/components/` | `Components/` | nagłówek z koszykiem i menu |
+| `src/components/` | `Components/` | nagłówek z koszykiem, menu boczne, stopka |
 | `src/models/` | `Models/` | użytkownicy, produkty, opcje sortowania |
 | `src/helpers/` | `Helpers/` | małe funkcje pomocnicze |
 | `src/fixtures/test.ts` | `Base/BaseTest.cs` | fixture'y z gotowymi Page Objectami |

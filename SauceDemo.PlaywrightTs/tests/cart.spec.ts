@@ -44,6 +44,16 @@ test.describe('Cart', () => {
     await expect(cart.item(productNames.backpack)).toHaveCount(0);
   });
 
+  test('product name in the cart opens product details', { tag: '@buttons' }, async ({ inventoryPage }) => {
+    await inventoryPage.addToCart(productNames.bikeLight);
+    const cart = await inventoryPage.header.openCart();
+
+    const details = await cart.openProduct(productNames.bikeLight);
+
+    await expect(details.name).toHaveText(productNames.bikeLight);
+    await expect(details.removeButton).toBeVisible();
+  });
+
   test('continue shopping returns to the inventory', async ({ inventoryPage }) => {
     const cart = await inventoryPage.header.openCart();
 
@@ -51,6 +61,4 @@ test.describe('Cart', () => {
 
     await expect(inventory.title).toHaveText('Products');
   });
-
-
 });

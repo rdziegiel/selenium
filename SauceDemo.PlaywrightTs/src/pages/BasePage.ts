@@ -15,10 +15,13 @@ export abstract class BasePage {
     await this.expectLoaded();
   }
 
-  /** Synchronizacja: czeka (z retry), aż przeglądarka znajdzie się pod adresem tej strony. */
+  /**
+   * Synchronizacja: czeka (z retry), aż przeglądarka znajdzie się pod adresem tej strony.
+   * Dopuszcza parametry zapytania (np. /inventory-item.html?id=4).
+   */
   async expectLoaded(): Promise<void> {
     const escaped = this.relativeUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    await expect(this.page).toHaveURL(new RegExp(`${escaped}$`));
+    await expect(this.page).toHaveURL(new RegExp(`${escaped}(\\?.*)?$`));
   }
 
   /** Aplikacja oznacza elementy atrybutem data-test (skonfigurowane jako testIdAttribute). */

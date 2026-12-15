@@ -22,9 +22,10 @@
 | Jednorazowe logowanie | `GlobalSetup.cs` (`[SetUpFixture]`) | `tests/auth.setup.ts` (projekt `setup`) |
 | Klasa bazowa testu / hooki | `Base/BaseTest.cs`, `Base/AuthenticatedTest.cs` | `src/fixtures/test.ts` |
 | Page Objecty | `Pages/` | `src/pages/` |
-| Komponenty | `Components/HeaderComponent.cs` | `src/components/HeaderComponent.ts` |
+| Komponenty (nagłówek, menu boczne, stopka) | `Components/` | `src/components/` |
 | Modele | `Models/` | `src/models/` |
 | Helpery | `Helpers/StringExtensions.cs` | `src/helpers/strings.ts` |
+| Atrapa zewnętrznych stron | `BaseTest.StubExternalSiteAsync` | `stubExternalSite` w `src/helpers/network.ts` |
 | Konfiguracja | `appsettings.json`, `.runsettings`, `Config/TestSettings.cs` | `playwright.config.ts`, zmienne środowiskowe |
 | Ścieżka sesji | `Config/AuthState.cs` | `src/config/paths.ts` |
 
