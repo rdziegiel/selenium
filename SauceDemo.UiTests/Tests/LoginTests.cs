@@ -32,6 +32,9 @@ public class LoginTests : BaseTest
 
     [TestCase("locked_out_user", "secret_sauce", "this user has been locked out")]
     [TestCase("standard_user", "wrong_password", "do not match any user")]
+    [TestCase(" standard_user ", "secret_sauce", "do not match any user")]
+    [TestCase("STANDARD_USER", "secret_sauce", "do not match any user")]
+    [TestCase("standard_user", "SECRET_SAUCE", "do not match any user")]
     [TestCase("", "secret_sauce", "Username is required")]
     [TestCase("standard_user", "", "Password is required")]
     public async Task InvalidLogin_ShowsError(string username, string password, string expectedError)

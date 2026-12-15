@@ -38,7 +38,7 @@ SauceDemo.PlaywrightTs/
     ├── pages/               Page Objecty
     ├── components/          HeaderComponent, SideMenuComponent, FooterComponent
     ├── models/              user, product, checkoutInfo, sortOption
-    └── helpers/             strings.ts (toSlug, toPrice, toPriceText), network.ts (stubExternalSite)
+    └── helpers/             strings.ts (toSlug, toPrice, toPriceText), network.ts (stubExternalSite), knownBug.ts (skipKnownBug)
 ```
 
 ## Konfiguracja (`playwright.config.ts`)
@@ -112,7 +112,7 @@ Odpowiedniki NUnit:
 | `[SetUp]` w `AuthenticatedTest` / klasie testowej | `test.beforeEach` w `test.describe` |
 | `[TestCase(...)]` | pętla `for` nad tablicą danych, generująca `test(...)` |
 | `[Category("smoke")]` | `{ tag: '@smoke' }` |
-| `[Ignore(..., Until = "2027-03-31")]` | `test.skip(Date.now() < Date.parse('2027-03-31'), '...')` |
+| `[Ignore(..., Until = "2027-03-31")]` | `skipKnownBug('2027-03-31', '...')` na początku testu |
 | dziedziczenie po `BaseTest` zamiast `AuthenticatedTest` | `test.use({ storageState: { cookies: [], origins: [] } })` |
 
 ## API Page Objectów
@@ -131,7 +131,7 @@ Odpowiedniki NUnit:
 | `LoginPage` | `/` | `usernameInput`, `passwordInput`, `loginButton`, `errorMessage`, `errorCloseButton` | `login(username, password)`; `closeError()`; `loginAs(user)` → `InventoryPage` |
 | `InventoryPage` | `/inventory.html` | `header`, `footer`, `title`, `items`, `itemNames`, `itemPrices`, `item(name)`, `addToCartButton(name)`, `removeButton(name)` | `addToCart(name)`, `removeFromCart(name)`, `sortBy(option)`, `getProducts()` → `Product[]`; `openProduct(name)`, `openProductByImage(name)` → `ProductDetailsPage` |
 | `ProductDetailsPage` | `/inventory-item.html` | `header`, `name`, `description`, `price`, `addToCartButton`, `removeButton` | `addToCart()`, `removeFromCart()`; `backToProducts()` → `InventoryPage` |
-| `CartPage` | `/cart.html` | `header`, `items`, `itemNames`, `item(name)` | `remove(name)`; `openProduct(name)` → `ProductDetailsPage`; `checkout()` → `CheckoutInformationPage`; `continueShopping()` → `InventoryPage` |
+| `CartPage` | `/cart.html` | `header`, `items`, `itemNames`, `item(name)`, `checkoutButton` | `remove(name)`; `openProduct(name)` → `ProductDetailsPage`; `checkout()` → `CheckoutInformationPage`; `continueShopping()` → `InventoryPage` |
 | `CheckoutInformationPage` | `/checkout-step-one.html` | `errorMessage`, `errorCloseButton` | `fill(info)`, `submit()` (bez czekania na przejście); `closeError()`; `cancel()` → `CartPage`; `continueWith(info)` → `CheckoutOverviewPage` |
 | `CheckoutOverviewPage` | `/checkout-step-two.html` | `itemNames`, `subtotal`, `tax`, `total` | `finish()` → `CheckoutCompletePage`; `cancel()` → `InventoryPage` |
 | `CheckoutCompletePage` | `/checkout-complete.html` | `header`, `generatePdfOrderButton` | `generatePdfOrder()` → `Download`; `backToProducts()` → `InventoryPage` |
@@ -153,6 +153,7 @@ Wszystkie akcje są asynchroniczne (`Promise`). Lokatory są polami lub getteram
 | `CheckoutInfo`, `validCheckoutInfo` | Jan / Kowalski / 30-001 |
 | `SortOption` (obiekt + typ) | `NameAscending: 'az'`, `NameDescending: 'za'`, `PriceAscending: 'lohi'`, `PriceDescending: 'hilo'` |
 | `toSlug`, `toPrice`, `toPriceText` | jak w C#: slug do `data-test`, `"$29.99"` ↔ `29.99` |
+| `skipKnownBug(until, reason)` | pomija test opisujący znany błąd aplikacji do podanej daty |
 | `stubExternalSite(context, url)` | podstawia atrapę pod zewnętrzne adresy (odpowiednik `BaseTest.StubExternalSiteAsync`) |
 
 ## Uruchamianie

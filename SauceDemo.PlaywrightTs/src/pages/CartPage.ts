@@ -12,6 +12,7 @@ export class CartPage extends BasePage {
   readonly header = new HeaderComponent(this.page);
   readonly items = this.testId('inventory-item');
   readonly itemNames = this.testId('inventory-item-name');
+  readonly checkoutButton = this.testId('checkout');
 
   item(productName: string): Locator {
     return this.items.filter({ hasText: productName });
@@ -30,7 +31,7 @@ export class CartPage extends BasePage {
   }
 
   async checkout(): Promise<CheckoutInformationPage> {
-    await this.testId('checkout').click();
+    await this.checkoutButton.click();
     const next = new CheckoutInformationPage(this.page);
     await next.expectLoaded();
     return next;

@@ -1,4 +1,5 @@
 import { test, expect } from '../src/fixtures/test';
+import { skipKnownBug } from '../src/helpers/knownBug';
 import { stubExternalSite } from '../src/helpers/network';
 import { productNames } from '../src/models/product';
 
@@ -78,10 +79,7 @@ test.describe('Side menu', { tag: '@buttons' }, () => {
   // Test opisuje oczekiwane zachowanie; od podanej daty uruchomi się znowu i pokaże, czy błąd naprawiono
   // (odpowiednik [Ignore(Until = "2027-03-31")] z wersji C#).
   test('reset app state restores add to cart buttons', { tag: '@known-bug' }, async ({ inventoryPage }) => {
-    test.skip(
-      Date.now() < Date.parse('2027-03-31'),
-      "Błąd aplikacji: Reset App State nie przywraca przycisków 'Add to cart' bez przeładowania strony",
-    );
+    skipKnownBug('2027-03-31', "Reset App State nie przywraca przycisków 'Add to cart' bez przeładowania strony");
     await inventoryPage.addToCart(productNames.backpack);
 
     await inventoryPage.header.menu.resetAppState();

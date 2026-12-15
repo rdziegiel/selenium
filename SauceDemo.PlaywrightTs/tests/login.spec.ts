@@ -18,6 +18,9 @@ test.describe('Login', () => {
   const invalidLogins = [
     { username: 'locked_out_user', password: 'secret_sauce', error: 'this user has been locked out' },
     { username: 'standard_user', password: 'wrong_password', error: 'do not match any user' },
+    { username: ' standard_user ', password: 'secret_sauce', error: 'do not match any user' },
+    { username: 'STANDARD_USER', password: 'secret_sauce', error: 'do not match any user' },
+    { username: 'standard_user', password: 'SECRET_SAUCE', error: 'do not match any user' },
     { username: '', password: 'secret_sauce', error: 'Username is required' },
     { username: 'standard_user', password: '', error: 'Password is required' },
   ];

@@ -111,6 +111,88 @@ public class CheckoutTests : AuthenticatedTest
         await Expect(information.ErrorMessage).ToContainTextAsync(expectedError);
     }
 
+    [TestCase("   ", "Kowalski", "30-001")]
+    [TestCase("Jan", "   ", "30-001")]
+    [TestCase("Jan", "Kowalski", "   ")]
+    [Category("known-bug")]
+    [Ignore("Błąd aplikacji: formularz zamówienia przyjmuje pola wypełnione samymi spacjami", Until = "2027-03-31")]
+    public async Task WhitespaceOnlyField_ShowsValidationError(string firstName, string lastName, string postalCode)
+    {
+        var information = await GoToCheckoutInformationAsync(ProductNames.Backpack);
+
+        await information.FillAsync(new CheckoutInfo(firstName, lastName, postalCode));
+        await information.SubmitAsync();
+
+        await Expect(information.ErrorMessage).ToContainTextAsync("is required");
+    }
+
+    private static IEnumerable<TestCaseData> UnusualForms()
+    {
+        yield return new TestCaseData(new CheckoutInfo("Łukasz-Żółć", "O'Neil <b>x</b>", "SW1A 1AA"))
+            .SetArgDisplayNames("special characters");
+        yield return new TestCaseData(new CheckoutInfo(new string('a', 500), new string('b', 500), new string('9', 500)))
+            .SetArgDisplayNames("very long values");
+    }
+
+    [TestCaseSource(nameof(UnusualForms))]
+    public async Task UnusualCustomerData_IsAccepted(CheckoutInfo info)
+    {
+        var information = await GoToCheckoutInformationAsync(ProductNames.Backpack);
+
+        var overview = await information.ContinueAsync(info);
+
+        await Expect(overview.ItemNames).ToHaveTextAsync(new[] { ProductNames.Backpack });
+    }
+
+    [Test]
+    public async Task CorrectedForm_CanBeSubmittedAfterValidationError()
+    {
+        var information = await GoToCheckoutInformationAsync(ProductNames.Backpack);
+        await information.SubmitAsync();
+        await Expect(information.ErrorMessage).ToBeVisibleAsync();
+
+        var overview = await information.ContinueAsync(CheckoutInfo.Valid);
+
+        await Expect(overview.ItemNames).ToHaveTextAsync(new[] { ProductNames.Backpack });
+    }
+
+    [Test]
+    public async Task GoingBack_AfterOrder_DoesNotRestoreCart()
+    {
+        var information = await GoToCheckoutInformationAsync(ProductNames.Backpack);
+        var overview = await information.ContinueAsync(CheckoutInfo.Valid);
+        await overview.FinishAsync();
+
+        await Page.GoBackAsync();
+
+        await overview.ExpectLoadedAsync();
+        await Expect(overview.Total).ToBeVisibleAsync(); // strona już wyrenderowana
+        await Expect(overview.ItemNames).ToHaveCountAsync(0);
+        await Expect(Inventory.Header.CartBadge).ToBeHiddenAsync();
+    }
+
+    [Test, Category("known-bug")]
+    [Ignore("Błąd aplikacji: można złożyć zamówienie z pustym koszykiem", Until = "2027-03-31")]
+    public async Task EmptyCart_CannotBeCheckedOut()
+    {
+        var cart = await Inventory.Header.OpenCartAsync();
+
+        await Expect(cart.CheckoutButton).ToBeDisabledAsync();
+    }
+
+    [TestCase("/checkout-step-two.html")]
+    [TestCase("/checkout-complete.html")]
+    [Category("known-bug")]
+    [Ignore("Błąd aplikacji: adres pozwala pominąć formularz zamówienia, a nawet całe zamówienie", Until = "2027-03-31")]
+    public async Task CheckoutStep_CannotBeOpenedDirectly(string path)
+    {
+        await Inventory.AddToCartAsync(ProductNames.Backpack);
+
+        await Page.GotoAsync(path);
+
+        await Expect(Page).Not.ToHaveURLAsync(path);
+    }
+
     [Test, Category("buttons")]
     public async Task ErrorCloseButton_HidesValidationError()
     {

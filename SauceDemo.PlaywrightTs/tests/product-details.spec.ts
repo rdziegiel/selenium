@@ -1,6 +1,8 @@
 import { test, expect } from '../src/fixtures/test';
+import { skipKnownBug } from '../src/helpers/knownBug';
 import { toPriceText } from '../src/helpers/strings';
 import { productNames } from '../src/models/product';
+import { ProductDetailsPage } from '../src/pages/ProductDetailsPage';
 
 test.describe('Product details', () => {
   test.beforeEach(async ({ inventoryPage }) => {
@@ -55,6 +57,27 @@ test.describe('Product details', () => {
 
     await expect(cart.items).toHaveCount(1);
     await expect(cart.item(productNames.bikeLight)).toBeVisible();
+  });
+
+  for (const query of ['?id=999', '?id=abc', '']) {
+    test(`unknown product shows "item not found": "${query}"`, async ({ page }) => {
+      const details = new ProductDetailsPage(page);
+
+      await page.goto(`${details.relativeUrl}${query}`);
+
+      await expect(details.name).toHaveText('ITEM NOT FOUND');
+      await expect(details.header.cartBadge).toBeHidden();
+    });
+  }
+
+  test('unknown product cannot be added to the cart', { tag: '@known-bug' }, async ({ page }) => {
+    skipKnownBug('2027-03-31', 'nieistniejący produkt można dodać do koszyka (cena "$√-1", licznik 1, pusta lista)');
+    const details = new ProductDetailsPage(page);
+
+    await page.goto(`${details.relativeUrl}?id=999`);
+
+    await expect(details.name).toHaveText('ITEM NOT FOUND'); // strona już wyrenderowana
+    await expect(details.addToCartButton).toBeHidden();
   });
 
   test('back to products returns to the inventory', async ({ inventoryPage }) => {

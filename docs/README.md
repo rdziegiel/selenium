@@ -8,7 +8,7 @@ napisane na Playwright:
 | [`SauceDemo.UiTests`](../SauceDemo.UiTests) | C#, .NET 10, NUnit 4, `Microsoft.Playwright.NUnit` 1.66 | `dotnet test` |
 | [`SauceDemo.PlaywrightTs`](../SauceDemo.PlaywrightTs) | TypeScript 5, Node.js 20+, `@playwright/test` 1.65 | `npm test` |
 
-Oba projekty mają tę samą architekturę, te same Page Objecty i te same 90 scenariuszy testowych.
+Oba projekty mają tę samą architekturę, te same Page Objecty i te same 107 scenariuszy testowych.
 Wyjątek: testy wydajnościowe ([wydajnosc.md](wydajnosc.md)) są tylko w C#.
 Różnią się tylko tym, co narzuca dany język i test runner.
 

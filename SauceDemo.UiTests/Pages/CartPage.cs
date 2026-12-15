@@ -18,6 +18,7 @@ public sealed class CartPage(IPage page) : BasePage(page)
 
     public ILocator Items => DataTest("inventory-item");
     public ILocator ItemNames => DataTest("inventory-item-name");
+    public ILocator CheckoutButton => DataTest("checkout");
 
     public ILocator Item(string productName) => Items.Filter(new() { HasText = productName });
 
@@ -35,7 +36,7 @@ public sealed class CartPage(IPage page) : BasePage(page)
 
     public async Task<CheckoutInformationPage> CheckoutAsync()
     {
-        await DataTest("checkout").ClickAsync();
+        await CheckoutButton.ClickAsync();
         var next = new CheckoutInformationPage(Page);
         await next.ExpectLoadedAsync();
         return next;

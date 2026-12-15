@@ -63,6 +63,31 @@ public class ProductDetailsTests : AuthenticatedTest
         await Expect(cart.Item(ProductNames.BikeLight)).ToBeVisibleAsync();
     }
 
+    [TestCase("?id=999")]
+    [TestCase("?id=abc")]
+    [TestCase("")]
+    public async Task UnknownProduct_ShowsItemNotFound(string query)
+    {
+        var details = new ProductDetailsPage(Page);
+
+        await Page.GotoAsync($"{details.RelativeUrl}{query}");
+
+        await Expect(details.Name).ToHaveTextAsync("ITEM NOT FOUND");
+        await Expect(details.Header.CartBadge).ToBeHiddenAsync();
+    }
+
+    [Test, Category("known-bug")]
+    [Ignore("Błąd aplikacji: nieistniejący produkt można dodać do koszyka (cena \"$√-1\", licznik 1, pusta lista)", Until = "2027-03-31")]
+    public async Task UnknownProduct_CannotBeAddedToCart()
+    {
+        var details = new ProductDetailsPage(Page);
+
+        await Page.GotoAsync($"{details.RelativeUrl}?id=999");
+
+        await Expect(details.Name).ToHaveTextAsync("ITEM NOT FOUND"); // strona już wyrenderowana
+        await Expect(details.AddToCartButton).ToBeHiddenAsync();
+    }
+
     [Test]
     public async Task BackToProducts_ReturnsToInventory()
     {

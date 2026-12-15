@@ -1,6 +1,6 @@
 # Katalog scenariuszy testowych
 
-90 testów, te same w obu wersjach. Pierwsza kolumna to obszar: kategoria NUnit w C# i `test.describe` w TS.
+107 testów, te same w obu wersjach (99 aktywnych i 8 opisujących znane błędy aplikacji). Pierwsza kolumna to obszar: kategoria NUnit w C# i `test.describe` w TS.
 Testy oznaczone ★ to **smoke** (C#: `Category=smoke`, TS: `@smoke`).
 
 Sesja: **zalogowany** oznacza start z zapisaną sesją na `/inventory.html`; **brak** oznacza start z pustym stanem na `/`.
@@ -10,7 +10,7 @@ Sesja: **zalogowany** oznacza start z zapisaną sesją na `/inventory.html`; **b
 | | C# | TS | Kroki | Oczekiwany wynik |
 |---|---|---|---|---|
 | ★ | `ValidUser_CanLogIn` | `valid user can log in` | logowanie jako `standard_user` | strona produktów, nagłówek „Products” |
-| | `InvalidLogin_ShowsError` ×4 | `invalid login shows error: "<user>" / "<hasło>"` ×4 | logowanie z błędnymi danymi (tabela niżej) | komunikat błędu |
+| | `InvalidLogin_ShowsError` ×7 | `invalid login shows error: "<user>" / "<hasło>"` ×7 | logowanie z błędnymi danymi (tabela niżej) | komunikat błędu |
 | | `Logout_ReturnsToLoginPage` | `logout returns to the login page` | logowanie → menu → Logout | strona logowania, widoczny przycisk Login |
 | | `Page_WithoutLogin_RedirectsToLoginPage` ×9 | `page without login redirects to the login page: <adres>` ×9 | wejście bez sesji na listę, szczegóły, koszyk, 3 strony checkoutu i 3 strony Dynamic Catalog | przekierowanie na `/`, błąd „You can only access '<adres>' when you are logged in” |
 | | `GoingBack_AfterLogout_DoesNotRestoreAccess` | `going back after logout does not restore access` | logowanie → Logout → „wstecz” w przeglądarce | strona logowania z błędem, brak produktów |
@@ -21,6 +21,9 @@ Przypadki niepoprawnego logowania:
 |---|---|---|
 | `locked_out_user` | `secret_sauce` | `this user has been locked out` |
 | `standard_user` | `wrong_password` | `do not match any user` |
+| `standard_user` ze spacjami na początku i końcu | `secret_sauce` | `do not match any user` |
+| `STANDARD_USER` | `secret_sauce` | `do not match any user` |
+| `standard_user` | `SECRET_SAUCE` | `do not match any user` |
 | *(puste)* | `secret_sauce` | `Username is required` |
 | `standard_user` | *(puste)* | `Password is required` |
 
@@ -57,6 +60,12 @@ Test nie zależy więc od zmian asortymentu, tylko od poprawności sortowania.
 | | `Totals_MatchProductsInCart` ×3 | `totals match the products in the cart: <koszyk>` ×3 | zakup 1, 3 i wszystkich 6 produktów | suma cen z listy, podatek 8% zaokrąglony do centa, total = suma + podatek |
 | | `Totals_ExcludeProductRemovedFromCart` | `totals exclude a product removed from the cart` | dodaj Backpack i Bike Light → usuń Backpack w koszyku → Checkout | pozycja i kwoty tylko dla Bike Light |
 | | `IncompleteForm_ShowsValidationError` ×3 | `incomplete form shows validation error: <błąd>` ×3 | formularz z jednym pustym polem → Continue | komunikat walidacji (tabela niżej) |
+| | `UnusualCustomerData_IsAccepted` ×2 | `unusual customer data is accepted: <dane>` ×2 | polskie znaki, apostrof i znaczniki HTML; wartości po 500 znaków | przejście do podsumowania |
+| | `CorrectedForm_CanBeSubmittedAfterValidationError` | `corrected form can be submitted after a validation error` | pusty formularz → błąd → poprawne dane → Continue | przejście do podsumowania |
+| | `GoingBack_AfterOrder_DoesNotRestoreCart` | `going back after an order does not restore the cart` | zakup → „wstecz” w przeglądarce | podsumowanie bez produktów, licznik ukryty |
+| | `WhitespaceOnlyField_ShowsValidationError` ×3 | `whitespace-only field shows validation error: <pole>` ×3 | jedno pole z samymi spacjami → Continue | **pominięty: błąd aplikacji**, zob. [znane-problemy.md](znane-problemy.md); oczekiwany komunikat walidacji |
+| | `EmptyCart_CannotBeCheckedOut` | `empty cart cannot be checked out` | pusty koszyk | **pominięty: błąd aplikacji**, zob. [znane-problemy.md](znane-problemy.md); oczekiwany nieaktywny przycisk Checkout |
+| | `CheckoutStep_CannotBeOpenedDirectly` ×2 | `checkout step cannot be opened directly: <adres>` ×2 | produkt w koszyku → wejście wprost na podsumowanie lub potwierdzenie | **pominięty: błąd aplikacji**, zob. [znane-problemy.md](znane-problemy.md); oczekiwane przekierowanie |
 
 | Imię | Nazwisko | Kod | Błąd zawiera |
 |---|---|---|---|
@@ -72,6 +81,8 @@ Test nie zależy więc od zmian asortymentu, tylko od poprawności sortowania.
 | | `AddToCart_FromDetails_UpdatesBadgeAndButton` | `adding to the cart from details updates badge and button` | szczegóły Backpack → Add to cart | licznik `1`, widoczny Remove, ukryty Add to cart |
 | | `RemoveFromCart_FromDetails_ClearsBadge` | `removing from the cart from details clears the badge` | szczegóły → Add to cart → Remove | licznik ukryty, znów widoczny Add to cart |
 | | `ProductAddedFromDetails_IsVisibleInCart` | `product added from details is visible in the cart` | szczegóły Bike Light → Add to cart → koszyk | 1 pozycja: Bike Light |
+| | `UnknownProduct_ShowsItemNotFound` ×3 | `unknown product shows "item not found": "<parametry>"` ×3 | adres z `?id=999`, `?id=abc` i bez `id` | „ITEM NOT FOUND”, licznik ukryty |
+| | `UnknownProduct_CannotBeAddedToCart` | `unknown product cannot be added to the cart` | adres z `?id=999` | **pominięty: błąd aplikacji**, zob. [znane-problemy.md](znane-problemy.md); oczekiwany brak Add to cart |
 | | `BackToProducts_ReturnsToInventory` | `back to products returns to the inventory` | szczegóły → Back to products | strona produktów, 6 produktów |
 
 ## Przyciski aplikacji (C#: `Category=buttons`, TS: `@buttons`)
@@ -119,13 +130,13 @@ albo `npx playwright test --grep @buttons`
 
 | Obszar | C# | TS | Smoke |
 |---|---|---|---|
-| Login | 16 | 16 | 1 |
+| Login | 19 | 19 | 1 |
 | Inventory | 5 | 5 | 1 |
 | Cart | 9 | 9 | 1 |
-| Checkout | 8 | 8 | 1 |
-| Product details | 7 | 7 | 1 |
+| Checkout | 18 (6 pominiętych) | 18 (6 pominiętych) | 1 |
+| Product details | 11 (1 pominięty) | 11 (1 pominięty) | 1 |
 | Przyciski (`buttons`) | 45 (1 pominięty) | 45 (1 pominięty) | 2 |
-| **Razem** | **90** | **90** | **7** |
+| **Razem** | **107** (8 pominiętych) | **107** (8 pominiętych) | **7** |
 
 W TS dochodzi jeszcze krok `log in once and save the session` z projektu `setup`.
 W C# ten sam krok to `GlobalSetup`, który nie liczy się jako test.
